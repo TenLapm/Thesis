@@ -2,9 +2,15 @@ using System.Collections.Generic;
 using Thesis.Sim;
 using UnityEngine;
 
-// The look of one tower: a ring in the colour of its damage type, a barrel that turns
-// towards what it shot at, pips for its level and a dot for each piece of gear. Built
-// from primitives; art is not this package.
+// The look of one tower: a body, a turret that turns towards what it shot at, its level and
+// a dot for each piece of gear.
+//
+// The body is the tower's model (2026-12-10): one per tower, made in Blender by the scripts in
+// Tools/blender (the tower-art skill) and loaded from Resources/Towers/Tower_<id>. A model has
+// a Base, a Turret (on the turning axis, at the height shots leave from, facing +Z), a
+// LevelRing round its plinth that takes the level's colour, pieces named L2_* and L3_* that
+// appear from that level, and Glow* pieces that dim while the tower has no power. When a model
+// is missing, the tower is drawn from primitives as before.
 //
 // Everything here is drawn after the fact. The simulation resolves a shot in the tick
 // it is fired (I12: an instant hit, never a flying projectile), raises TowerFired once
@@ -28,6 +34,18 @@ public class TowerView : MonoBehaviour
     private Transform marks;
     private bool billboard;
     private static Material lineMaterial;
+
+    // The model's parts, when the tower has a model (see the top of the file).
+    private Transform model;
+    private Renderer levelRing;
+    private readonly List<GameObject> level2Pieces = new List<GameObject>();
+    private readonly List<GameObject> level3Pieces = new List<GameObject>();
+    private readonly List<Renderer> glows = new List<Renderer>();
+    private int glowState = -1;   // -1 not set yet, 0 dimmed, 1 lit
+
+    // The models are made for a tile 2 units across (Tools/blender/common.py, TILE).
+    private const float ModelTile = 2f;
+    private static readonly Dictionary<string, GameObject> models = new Dictionary<string, GameObject>();
 
     private static readonly Color[] GearColors =
     {
@@ -158,8 +176,43 @@ public class TowerView : MonoBehaviour
         }
 
         view.turret = Body(root.transform, tower.Def, cell, -1f);
+        view.CollectModelParts(root.transform.Find("Model"));
         view.splash = Line(root.transform, "Splash", color, cell * 0.05f, true);
         return view;
+    }
+
+    // The tower's model, or null when there is none (then it is drawn from primitives).
+    // Loaded once per tower id.
+    private static GameObject ModelOf(TowerDef def)
+    {
+        if (!models.TryGetValue(def.Id, out GameObject prefab))
+        {
+            prefab = Resources.Load<GameObject>("Towers/Tower_" + def.Id);
+            models[def.Id] = prefab;
+        }
+        return prefab;
+    }
+
+    private void CollectModelParts(Transform found)
+    {
+        model = found;
+        if (model == null) return;
+        foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name.StartsWith("L2_")) level2Pieces.Add(t.gameObject);
+            else if (t.name.StartsWith("L3_")) level3Pieces.Add(t.gameObject);
+            if (t.name == "LevelRing") levelRing = t.GetComponent<Renderer>();
+            if (t.name.Contains("Glow") && t.GetComponent<Renderer>() != null) glows.Add(t.GetComponent<Renderer>());
+        }
+    }
+
+    private static void ShowLevel(Transform model, int level)
+    {
+        foreach (Transform t in model.GetComponentsInChildren<Transform>(true))
+        {
+            if (t.name.StartsWith("L2_")) t.gameObject.SetActive(level >= 2);
+            else if (t.name.StartsWith("L3_")) t.gameObject.SetActive(level >= 3);
+        }
     }
 
     // What a tower or a pylon looks like, built under `root`. alpha < 0: solid; otherwise a
@@ -167,6 +220,25 @@ public class TowerView : MonoBehaviour
     // Returns the turret, which turns to aim (a pylon's never does).
     private static Transform Body(Transform root, TowerDef def, float cell, float alpha)
     {
+        GameObject prefab = ModelOf(def);
+        if (prefab != null)
+        {
+            GameObject instance = Instantiate(prefab, root, false);
+            instance.name = "Model";
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
+            instance.transform.localScale = Vector3.one * (cell / ModelTile);
+            ShowLevel(instance.transform, 1);
+            if (alpha >= 0f) SeeThrough(instance, alpha);
+            Transform modelTurret = instance.transform.Find("Turret");
+            if (modelTurret != null) return modelTurret;
+            // A model without a Turret (it should have one): turn an empty at its top instead.
+            var pivot = new GameObject("Turret").transform;
+            pivot.SetParent(root, false);
+            pivot.localPosition = new Vector3(0f, cell * 0.6f, 0f);
+            return pivot;
+        }
+
         Color color = ColorOfTower(def);
         Color dark = new Color(0.05f, 0.07f, 0.11f);
         var turret = new GameObject("Turret").transform;
@@ -200,6 +272,29 @@ public class TowerView : MonoBehaviour
         return root;
     }
 
+    // Turns a model into its ghost: every material becomes the see-through line material,
+    // keeping its own colour at `alpha`. The ghost casts no shadow.
+    private static void SeeThrough(GameObject instance, float alpha)
+    {
+        foreach (Renderer r in instance.GetComponentsInChildren<Renderer>(true))
+        {
+            Material[] own = r.sharedMaterials;
+            var ghost = new Material[own.Length];
+            for (int i = 0; i < own.Length; i++) ghost[i] = LineMaterial();
+            r.sharedMaterials = ghost;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            for (int i = 0; i < own.Length; i++)
+            {
+                Color c = own[i] != null && own[i].HasProperty("_BaseColor") ? own[i].GetColor("_BaseColor") : Color.white;
+                if (r.name == "LevelRing") c = ColorOfLevel(1);
+                c.a = alpha;
+                var block = new MaterialPropertyBlock();
+                block.SetColor("_Color", c);
+                r.SetPropertyBlock(block, i);
+            }
+        }
+    }
+
     // Shows the tower's level (pips along its lower edge: none, one, two) and its
     // gear (a dot per piece along its upper edge). Called when either changes.
     public void Show(TowerState tower, int gearKinds)
@@ -219,6 +314,29 @@ public class TowerView : MonoBehaviour
                 if (tower.Gear[slot] == TowerState.NoGear) continue;
                 Part(PrimitiveType.Sphere, marks, new Vector3((dots - 0.5f) * cell * 0.34f, cell * 0.2f, -cell * 0.42f), new Vector3(cell * 0.24f, cell * 0.24f, cell * 0.24f), ColorOfGear(tower.Gear[slot]));
                 dots++;
+            }
+            return;
+        }
+
+        if (model != null)
+        {
+            // The model shows its level itself: its ring takes the level's colour, and the
+            // level's pieces appear (a banner and trim from level 2, a crown and more glow at 3).
+            foreach (GameObject piece in level2Pieces) piece.SetActive(tower.Rarity >= 2);
+            foreach (GameObject piece in level3Pieces) piece.SetActive(tower.Rarity >= 3);
+            if (levelRing != null)
+            {
+                var ring = new MaterialPropertyBlock();
+                ring.SetColor("_BaseColor", ColorOfLevel(tower.Rarity));
+                levelRing.SetPropertyBlock(ring);
+            }
+            // Gear: a dot per piece on the plinth's near edge, where the model does not hide it.
+            int dot = 0;
+            for (int slot = 0; slot < TowerState.MaxGearSlots; slot++)
+            {
+                if (tower.Gear[slot] == TowerState.NoGear) continue;
+                Part(PrimitiveType.Sphere, marks, new Vector3((dot - 0.5f) * cell * 0.26f, cell * 0.17f, -cell * 0.40f), new Vector3(cell * 0.16f, cell * 0.16f, cell * 0.16f), ColorOfGear(tower.Gear[slot]));
+                dot++;
             }
             return;
         }
@@ -337,6 +455,7 @@ public class TowerView : MonoBehaviour
 
     public void SetPowered(bool powered)
     {
+        SetGlow(powered);
         if (powered && noPower == null) return;
         if (noPower == null)
         {
@@ -350,6 +469,26 @@ public class TowerView : MonoBehaviour
             }
         }
         noPower.enabled = !powered;
+    }
+
+    // A model's glowing pieces (the pylon's runes, the shard's crystal, the brazier's fire) go
+    // dim while the tower has no power. Only when the state changes: this is called every frame.
+    private void SetGlow(bool lit)
+    {
+        int state = lit ? 1 : 0;
+        if (state == glowState || glows.Count == 0) return;
+        glowState = state;
+        foreach (Renderer r in glows)
+        {
+            Material[] mats = r.sharedMaterials;
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || !mats[i].HasProperty("_EmissionColor")) continue;
+                var block = new MaterialPropertyBlock();
+                if (!lit) block.SetColor("_EmissionColor", mats[i].GetColor("_EmissionColor") * 0.15f);
+                r.SetPropertyBlock(block, i);   // an empty block puts the material's own glow back
+            }
+        }
     }
 
     public static LineRenderer Line(Transform parent, string name, Color color, float width, bool loop)

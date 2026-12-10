@@ -3062,3 +3062,98 @@ in `Results/2026-11-24_balance/README.md`.
   made easier for the bot; the ladder needs a stronger scripted player.
 - **Not met:** ore piling up (175 at wave 20) needs something to spend it on, a design question for the
   student. Targets 1 and 2 need a session by a less practised tester to check.
+
+## 2026-12-10 — Tower models
+
+The towers were coloured primitives; the GDD calls the look a placeholder (§11, question 13). The
+student set the art direction in a brainstorm (`Docs/superpowers/specs/2026-12-10-tower-art-direction-design.md`):
+medieval with magic, dusk, stylized low-poly, every tower keeping its colour. The rules a modelling
+session follows are the project skill `.claude/skills/tower-art/SKILL.md`. View work only: no rule
+and nothing in `Assets/Thesis` changed.
+
+- **Made by scripts, not by hand.** `Tools/blender/common.py` holds the palette, the shared
+  materials, the plinth, the level ring, banners, crowns and the export; `Tools/blender/towers/<id>.py`
+  builds one tower, exports it and renders it from the game's camera. They run in Blender through
+  the Blender MCP, and running one again rebuilds its tower, so a change of style is one edit and
+  nine re-runs.
+- **The cannon was the test.** The student saw its renders and approved the style; the other eight
+  followed. All nine are 800 to 1,530 triangles with every level piece.
+- **Levels and power on the model.** Each model has a ring round its plinth that takes the level's
+  colour, a banner and trim from level 2, a gold crown piece and more glow at level 3. Glowing
+  pieces dim to 15 % while the tower has no power.
+- **Getting them into Unity facing the right way took four tries.** Blender's "apply transform"
+  export option misplaced every child of the turret; a single root object lost its name in
+  Unity; the export's forward axis made no difference, because Unity undoes it; and one tower
+  faced the right way only because its import settings kept an option from an earlier attempt.
+  What works: the tower is turned half round in its mesh data for the export, and
+  `Assets/Scripts/Editor/TowerModelImport.cs` turns on Unity's axis conversion and folds the
+  exporter's node rotations into the meshes. Every part then has rotation 0 and scale 1, and the
+  weapons face +Z.
+- **Glows keep their colour only at a strength of about 1.** Brighter, the brazier's orange fire
+  rendered yellow and the teal crystal cyan. The colour is what names a tower, so the shine is
+  left to bloom in the game.
+- **`TowerView` loads them** from `Resources/Towers/Tower_<id>` in place of the primitives and keeps
+  the primitives when a model is missing. The turret it turns is the model's `Turret`, the ghost
+  for placing is the same model drawn see-through, and gear dots sit on the plinth's near edge.
+  Checked in the editor with all nine towers at all three levels and their ghosts.
+- **Open:** bloom is not on in the game scenes, so the glows are flat there; turning it on is a
+  scene setting for the student. The board, walls, rocks, ore, the keep and the enemies are still
+  placeholders, and the art should be final before the pilot (I7).
+
+## 2026-12-10 — The board's models
+
+The board around the towers was still cubes. The student asked for the rest of it in the towers'
+look and approved a sample patch rendered from the game camera
+(`Docs/superpowers/specs/2026-12-10-environment-art-design.md`). View work only: no rule and
+nothing in `Assets/Thesis` changed.
+
+- **One model a tile.** Enemies chew walls and rocks one tile at a time, so no piece spans
+  tiles, and every piece looks right with a neighbour gone. Walls are separate blocks (the
+  student's choice over walls that join their neighbours).
+- **Walls tell their tier by shape:** a timber palisade, a block of grey stone with a paved top,
+  and a dark fort with a merlon on each corner. They keep today's height, so a tower on a wall
+  stands where it did.
+- **Rocks** are a flat-topped main stone with angular chunks round it, three variants, each tile's
+  variant and turn taken from a hash of its position: never from the simulation's random numbers.
+- **Ore deposits** are gold crystals breaking through dark ground; they go grey when the deposit
+  runs dry. **A collector** is a timber mine headframe with its wheel. **The core** is a stone keep
+  with a gold heart floating over it. **The ring nothing is built on** is a darker band behind a
+  low stone curb, in place of the white line.
+- **Wired without touching the effects.** `BoardArt` puts each model under a holder with the old
+  cube's place and scale, so the pop when a wall is built and the shrinking while it is chewed work
+  as before. A missing model means the cube.
+- **One import bug found:** a file holding a single mesh (a wall, a rock) has that mesh as its
+  root, which the import script had skipped, so the rocks came in lying on their side.
+- **Open:** the game scene is lit far more dimly than the renders (a sun of 0.35), so the board
+  reads dark in play, the collector most. Brighter light, or bloom, is a scene setting for the
+  student. The enemies are still placeholders.
+- **The light, brightened the same day (the student).** In `StaticTest`, `DirectorTest` and
+  `FullDirectorTest`: the sun 0.35 → 1.1 and the flat ambient light (0.05, 0.06, 0.09) →
+  (0.16, 0.18, 0.25). In the profile they share (`Assets/Settings/SampleSceneProfile.asset`): bloom
+  intensity 0.25 → 0.6, threshold 1 → 0.9, so the ore, the keep's heart and the magic towers glow.
+  The ground (`NeonGround`) was almost black (0.02, 0.02, 0.05) and is now the renders' dusk blue
+  `#232B3E`. The board now reads in play as it does in the renders.
+
+## 2026-12-10 — The director may attack the player's income
+
+The question left open on 2026-11-24 (I11, spec gap S14): may the study's director send
+`raid_outposts`, whose raiders destroy unguarded collectors, when the static version sends no raids?
+**The student's answer: yes, the director can attack the player's income.** Nothing in the code
+changes: the raid attack stays in the adaptive version only, priced as walkers. I11 is broken on
+purpose and goes into the thesis as a limitation: in the adaptive version a player who leaves
+collectors unguarded can lose income that the static version never takes. S14 is closed. The other
+open decision, the reward (G3 failed: the yes/no reward learns faster), is still open.
+
+## 2026-12-10 — The director learns from the yes/no reward
+
+Gate G3 failed on 2026-11-24: with a reward built like the director's, the binary reward
+(`restructure >= tau && survived`) reached G1's accuracy in all 20 seeds (median about 500 episodes),
+the graduated one in 6 of 20 within 3000 (`Results/2026-11-24_gate-g3`). The rule fixed before the
+run said "ship binary, report it"; the student kept the graduated reward then, and **switched on
+2026-12-10**. `DirectorConfig.Reward` is now `RewardMode.Binary`, so the learner is given 1 when the
+player rebuilt enough and the core survived, else 0. The four graduated parts are still computed and
+written to every telemetry row, so the pilot can measure what G3's problem only assumed: whether
+pressure and novelty depend on the strategy. A test pins the choice
+(`TheStudyDirectorLearnsFromTheBinaryReward`). With this, both decisions left for the supervisor
+before the pilot are made.
+

@@ -121,3 +121,12 @@ InitTestScene*.unity*
 /Tools/gdd/routetool/obj/
 /Tools/gdd/out/
 /Tools/gdd/__pycache__/
+/Tools/blender/__pycache__/
+
+# proposal build: docx-js install and the script copy beside it
+Docs/proposal/tools/node_modules/
+Docs/proposal/tools/package-lock.json
+Docs/proposal/tools/build-proposal.js
+
+# Brainstorm mockups (visual companion), kept locally
+.superpowers/

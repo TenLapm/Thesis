@@ -1234,12 +1234,33 @@ public class PlayerBuilder : MonoBehaviour
         return wallColor;
     }
 
+    // The same by model (BoardArt, 2026-12-10): a palisade, a stone block, a fort.
+    public string WallModelOf(int pieceId)
+    {
+        var log = Host.State.PlacementLog;
+        string name = pieceId >= 0 && pieceId < log.Count ? log[pieceId].ShapeName : null;
+        if (name == Simulation.FortWallName) return "Wall_fort";
+        if (name == Simulation.StoneWallName) return "Wall_stone";
+        return "Wall_palisade";
+    }
+
+    // A wall tile's model, standing where the cube would stand with the cube's scale (see
+    // BoardArt); the cube when the model is missing.
+    private GameObject WallPiece(int pieceId, Vector3 centre, Vector3 scale, float cellSize)
+    {
+        GameObject wall = BoardArt.Holder(WallModelOf(pieceId), "Wall", centre, scale, cellSize);
+        if (wall != null) return wall;
+        wall = Instantiate(standardWallPrefab, centre, Quaternion.identity);
+        wall.transform.localScale = scale;
+        ApplyShapeColor(wall, WallColorOf(pieceId));
+        return wall;
+    }
+
     private void DrawWall(Node node, float cellSize, float popDelay)
     {
         RemoveVisual(node);
-        GameObject wall = Instantiate(standardWallPrefab, node.worldPosition + new Vector3(0, cellSize * wallHeight / 2f, 0), Quaternion.identity);
-        wall.transform.localScale = new Vector3(cellSize * 0.94f, cellSize * wallHeight, cellSize * 0.94f);
-        ApplyShapeColor(wall, WallColorOf(Host.State.Grid[node.gridX, node.gridY].PieceId));
+        GameObject wall = WallPiece(Host.State.Grid[node.gridX, node.gridY].PieceId, node.worldPosition + new Vector3(0, cellSize * wallHeight / 2f, 0),
+                                    new Vector3(cellSize * 0.94f, cellSize * wallHeight, cellSize * 0.94f), cellSize);
 
         // Pop-in flourish. Added AFTER the final scale is set so the animator captures it.
         if (popDelay >= 0f) wall.AddComponent<WallSpawnAnimator>().Play(popDelay);
@@ -1378,10 +1399,17 @@ public class PlayerBuilder : MonoBehaviour
     {
         RemoveVisual(node);
         float tall = cellSize * Mathf.Max(0.45f, wallHeight * 1.6f);
-        GameObject block = Instantiate(standardWallPrefab, node.worldPosition + new Vector3(0, tall / 2f, 0), Quaternion.identity);
-        block.name = "Collector";
-        block.transform.localScale = new Vector3(cellSize * 0.7f, tall, cellSize * 0.7f);
-        ApplyShapeColor(block, CollectorColor);
+        Vector3 centre = node.worldPosition + new Vector3(0, tall / 2f, 0);
+        Vector3 scale = new Vector3(cellSize * 0.7f, tall, cellSize * 0.7f);
+        // A mine headframe (BoardArt); the gold block when the model is missing.
+        GameObject block = BoardArt.Holder("Collector", "Collector", centre, scale, cellSize);
+        if (block == null)
+        {
+            block = Instantiate(standardWallPrefab, centre, Quaternion.identity);
+            block.name = "Collector";
+            block.transform.localScale = scale;
+            ApplyShapeColor(block, CollectorColor);
+        }
         node.visualObject = block;
         wallTiles.Add(node);
     }
@@ -1422,10 +1450,9 @@ public class PlayerBuilder : MonoBehaviour
         if (Host.State.Grid[node.gridX, node.gridY].FoundationCost > 0 && Host.State.Grid[node.gridX, node.gridY].FoundationPiece != SimNode.RockPiece)
         {
             // The wall it stands on, drawn as part of the tower: it goes when the tower goes.
-            GameObject under = Instantiate(standardWallPrefab, view.transform);
-            under.transform.position = node.worldPosition + new Vector3(0, plinth / 2f, 0);
-            under.transform.localScale = new Vector3(cellSize * 0.94f, plinth, cellSize * 0.94f);
-            ApplyShapeColor(under, WallColorOf(Host.State.Grid[node.gridX, node.gridY].FoundationPiece));
+            GameObject under = WallPiece(Host.State.Grid[node.gridX, node.gridY].FoundationPiece, node.worldPosition + new Vector3(0, plinth / 2f, 0),
+                                         new Vector3(cellSize * 0.94f, plinth, cellSize * 0.94f), cellSize);
+            under.transform.SetParent(view.transform, true);
         }
         view.Show(tower, Host.Sim.GearLibrary.Length);
         towerViews[tower.Id] = view;

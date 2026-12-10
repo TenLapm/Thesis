@@ -111,6 +111,12 @@ public class RockLayout : MonoBehaviour
             Vector3 c = gridManager.transform.position + Vector3.up * 0.08f;
             ring.positionCount = 4;
             ring.SetPositions(new[] { c + new Vector3(-halfX, 0f, -halfZ), c + new Vector3(halfX, 0f, -halfZ), c + new Vector3(halfX, 0f, halfZ), c + new Vector3(-halfX, 0f, halfZ) });
+            // With the board's models, a darker ring and a low stone curb take the line's place.
+            if (BoardArt.Load("Rock_0") != null)
+            {
+                DrawEdge(halfX, halfZ, cell);
+                ring.enabled = false;
+            }
         }
 
         rocks.Clear();
@@ -121,6 +127,20 @@ public class RockLayout : MonoBehaviour
             for (int y = 0; y < height; y++)
             {
                 if (generated != null ? generated.IsWalkable(x, y) : !IsRock(x, y, width, height)) continue;
+                // A rock model (BoardArt, 2026-12-10): one of three, turned a quarter at a time,
+                // both picked from the tile so a ridge does not repeat itself; the cube when the
+                // models are missing.
+                int hash = BoardArt.TileHash(x, y);
+                GameObject art = BoardArt.Holder("Rock_" + (hash % 3), "Rock " + x + "," + y,
+                                                 gridManager.grid[x, y].worldPosition + new Vector3(0f, tall / 2f, 0f),
+                                                 new Vector3(cell, tall, cell), cell, 90f * ((hash / 3) % 4));
+                if (art != null)
+                {
+                    art.transform.SetParent(parent, true);
+                    rocks[x * height + y] = art;
+                    rocksHeight = height;
+                    continue;
+                }
                 GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Cube);
                 rock.name = "Rock " + x + "," + y;
                 // No collider: a rock is a rule of the map, not a physics object, and the
@@ -155,6 +175,59 @@ public class RockLayout : MonoBehaviour
         }
     }
 
+    // The ring nothing is built on (2026-12-10, the environment art): its ground a shade darker
+    // than the board's, and a low stone curb along its inner edge, one stone a tile, so the edge
+    // of where you may build reads as a thing on the board and not as a line drawn over it.
+    // Plain shapes in the shared lit material: nothing here needs a model.
+    private static readonly Color EdgeGround = new Color(0.07f, 0.085f, 0.125f);
+    private static readonly Color CurbStone = new Color(0.36f, 0.38f, 0.44f);
+
+    private void DrawEdge(float halfX, float halfZ, float cell)
+    {
+        var parent = new GameObject("Edge").transform;
+        parent.SetParent(transform, false);
+        Vector3 c = gridManager.transform.position;
+        float outX = gridManager.gridWorldSize.x / 2f, outZ = gridManager.gridWorldSize.y / 2f;
+        float band = outZ - halfZ;
+        // four strips of darker ground, just above the board so they are drawn over it
+        Slab(parent, c + new Vector3(0f, 0.01f, -(halfZ + band / 2f)), new Vector3(2f * outX, 0.02f, band), EdgeGround);
+        Slab(parent, c + new Vector3(0f, 0.01f, halfZ + band / 2f), new Vector3(2f * outX, 0.02f, band), EdgeGround);
+        Slab(parent, c + new Vector3(-(halfX + band / 2f), 0.01f, 0f), new Vector3(band, 0.02f, 2f * halfZ), EdgeGround);
+        Slab(parent, c + new Vector3(halfX + band / 2f, 0.01f, 0f), new Vector3(band, 0.02f, 2f * halfZ), EdgeGround);
+        // the curb: just outside the build border, so it never sits on a tile you can build on
+        const float h = 0.12f, w = 0.24f;
+        int alongX = Mathf.RoundToInt(2f * halfX / cell), alongZ = Mathf.RoundToInt(2f * halfZ / cell);
+        for (int i = 0; i < alongX; i++)
+        {
+            float x = -halfX + (i + 0.5f) * cell;
+            Slab(parent, c + new Vector3(x, h / 2f, -halfZ - w / 2f), new Vector3(cell * 0.94f, h, w), CurbStone);
+            Slab(parent, c + new Vector3(x, h / 2f, halfZ + w / 2f), new Vector3(cell * 0.94f, h, w), CurbStone);
+        }
+        for (int i = 0; i < alongZ; i++)
+        {
+            float z = -halfZ + (i + 0.5f) * cell;
+            Slab(parent, c + new Vector3(-halfX - w / 2f, h / 2f, z), new Vector3(w, h, cell * 0.94f), CurbStone);
+            Slab(parent, c + new Vector3(halfX + w / 2f, h / 2f, z), new Vector3(w, h, cell * 0.94f), CurbStone);
+        }
+        foreach (float sx in new[] { -1f, 1f })    // a corner stone at each corner
+            foreach (float sz in new[] { -1f, 1f })
+                Slab(parent, c + new Vector3(sx * (halfX + w / 2f), h / 2f, sz * (halfZ + w / 2f)), new Vector3(w, h, w), CurbStone);
+    }
+
+    private static void Slab(Transform parent, Vector3 centre, Vector3 size, Color color)
+    {
+        GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        // No collider: the mouse ray must keep meeting the ground under it.
+        Destroy(slab.GetComponent<Collider>());
+        TowerView.UseSolidMaterial(slab);
+        slab.transform.SetParent(parent, false);
+        slab.transform.position = centre;
+        slab.transform.localScale = size;
+        var block = new MaterialPropertyBlock();
+        block.SetColor("_BaseColor", color);
+        slab.GetComponent<MeshRenderer>().SetPropertyBlock(block);
+    }
+
     // The ore deposits (2026-10-14): a flat gold disc, wider the richer it is, with its
     // yield written beside it. View only; the simulation has them in the map.
     private void DrawDeposits(Thesis.Sim.MapData map, float cell)
@@ -165,10 +238,28 @@ public class RockLayout : MonoBehaviour
         gold.SetColor("_BaseColor", PlayerBuilder.CollectorColor);
         gold.SetColor("_EmissionColor", PlayerBuilder.CollectorColor * 1.2f);
         depositDiscs.Clear();
+        depositGlows.Clear();
+        depositSpent.Clear();
         depositLabels.Clear();
         foreach (Thesis.Sim.Deposit d in map.Deposits)
         {
             Vector3 at = gridManager.grid[d.Tile.X, d.Tile.Y].worldPosition;
+            // Gold crystals breaking through the ground (BoardArt, 2026-12-10), a little larger
+            // the richer the deposit, as the disc was; the disc when the model is missing.
+            GameObject model = BoardArt.Load("Deposit");
+            if (model != null)
+            {
+                GameObject art = Instantiate(model, parent, false);
+                art.name = "Deposit " + d.Tile.X + "," + d.Tile.Y;
+                art.transform.position = at;
+                art.transform.localScale = Vector3.one * (cell / 2f) * (0.85f + 0.06f * d.Yield);
+                art.transform.rotation = Quaternion.Euler(0f, 40f * (BoardArt.TileHash(d.Tile.X, d.Tile.Y) % 9), 0f);
+                depositDiscs.Add(art);
+                depositGlows.Add(BoardArt.Glows(art));
+                AddDepositLabel(d, at, cell, parent, new Color(1f, 0.86f, 0.42f));
+                continue;
+            }
+            depositGlows.Add(null);
             GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             disc.name = "Deposit " + d.Tile.X + "," + d.Tile.Y;
             Destroy(disc.GetComponent<Collider>());
@@ -179,24 +270,32 @@ public class RockLayout : MonoBehaviour
             disc.transform.localScale = new Vector3(size, 0.06f, size);
             disc.GetComponent<MeshRenderer>().SetPropertyBlock(gold);
             depositDiscs.Add(disc);
-
-            var label = new GameObject("Yield").AddComponent<TMPro.TextMeshPro>();
-            label.transform.SetParent(disc.transform.parent, false);
-            label.text = "+" + d.Yield;
-            label.fontSize = 9f;
-            label.fontStyle = TMPro.FontStyles.Bold;
-            label.alignment = TMPro.TextAlignmentOptions.Center;
-            label.color = new Color(0.12f, 0.08f, 0.02f);
-            label.rectTransform.sizeDelta = new Vector2(cell * 1.4f, cell * 0.8f);
-            label.transform.position = at + new Vector3(0f, 0.16f, 0f);
-            label.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            depositLabels.Add(label);
+            AddDepositLabel(d, at, cell, parent, new Color(0.12f, 0.08f, 0.02f));
         }
+    }
+
+    // The yield written on the deposit: dark on the gold disc, gold on the model's dark ground.
+    private void AddDepositLabel(Thesis.Sim.Deposit d, Vector3 at, float cell, Transform parent, Color ink)
+    {
+        var label = new GameObject("Yield").AddComponent<TMPro.TextMeshPro>();
+        label.transform.SetParent(parent, false);
+        label.text = "+" + d.Yield;
+        label.fontSize = 9f;
+        label.fontStyle = TMPro.FontStyles.Bold;
+        label.alignment = TMPro.TextAlignmentOptions.Center;
+        label.color = ink;
+        label.rectTransform.sizeDelta = new Vector2(cell * 1.4f, cell * 0.8f);
+        label.transform.position = at + new Vector3(0f, 0.16f, 0f);
+        label.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
+        depositLabels.Add(label);
     }
 
     // With SimConfig.DepositOre: each deposit's label says how much ore it has left, and an
     // empty one turns grey (2026-10-28).
     private readonly System.Collections.Generic.List<GameObject> depositDiscs = new System.Collections.Generic.List<GameObject>();
+    // A deposit model's crystals (null for a disc), dimmed when it runs dry.
+    private readonly System.Collections.Generic.List<System.Collections.Generic.List<Renderer>> depositGlows = new System.Collections.Generic.List<System.Collections.Generic.List<Renderer>>();
+    private readonly System.Collections.Generic.List<bool> depositSpent = new System.Collections.Generic.List<bool>();
     private readonly System.Collections.Generic.List<TMPro.TextMeshPro> depositLabels = new System.Collections.Generic.List<TMPro.TextMeshPro>();
 
     public void SyncDeposits(Thesis.Sim.Simulation sim, Thesis.Sim.SimState state, Thesis.Sim.MapData map)
@@ -207,6 +306,13 @@ public class RockLayout : MonoBehaviour
             int left = sim.DepositLeft(state, d);
             string text = left > 0 ? "+" + map.Deposits[d].Yield + "\n<size=6>" + left + " left</size>" : "empty";
             if (depositLabels[d].text != text) depositLabels[d].text = text;
+            if (depositGlows[d] != null)
+            {
+                while (depositSpent.Count <= d) depositSpent.Add(false);
+                if (depositSpent[d] != (left <= 0)) BoardArt.SetSpent(depositGlows[d], left <= 0);
+                depositSpent[d] = left <= 0;
+                continue;
+            }
             var block = new MaterialPropertyBlock();
             Color c = left > 0 ? PlayerBuilder.CollectorColor : new Color(0.35f, 0.33f, 0.3f);
             block.SetColor("_BaseColor", c);

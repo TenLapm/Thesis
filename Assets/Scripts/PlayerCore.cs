@@ -45,6 +45,9 @@ public class PlayerCore : MonoBehaviour
     void Start()
     {
         ReportHealth();
+        // The keep in place of the sphere (BoardArt, 2026-12-10), standing on the board.
+        GridManager grid = FindFirstObjectByType<GridManager>();
+        if (grid != null) BoardArt.DressCore(transform, grid.nodeRadius * 2f, grid.transform.position.y);
     }
 
     private void ReportHealth()
