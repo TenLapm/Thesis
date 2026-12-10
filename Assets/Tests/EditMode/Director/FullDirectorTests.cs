@@ -145,9 +145,20 @@ namespace Thesis.Tests.Director
         }
 
         [Test]
+        public void TheStudyDirectorLearnsFromTheBinaryReward()
+        {
+            // Gate G3 failed (Results/2026-11-24_gate-g3): the binary reward reached G1's accuracy
+            // in all 20 seeds, the graduated one in 6. Its rule says ship binary; the student
+            // switched on 2026-12-10.
+            Assert.AreEqual(RewardMode.Binary, DirectorConfig.Provisional().Reward);
+            Assert.AreEqual(RewardMode.Binary, new DirectorConfig().Reward);
+        }
+
+        [Test]
         public void TheGraduatedRewardWeighsItsFourParts()
         {
             var cfg = DirectorConfig.Provisional();
+            cfg.Reward = RewardMode.Graduated; // still built and recorded: G3's comparison, and the telemetry's parts
             BuildProfile a = Profile(1.056f, 0f, 0.763f);
             BuildProfile b = Profile(1.056f, 0f, 0.933f); // restructure 1/3, above tau 0.2: full credit
             RewardBreakdown r = RewardEvaluator.Evaluate(a, b, Outcome(3, coreAfter: 4, pressure: 0.5f), null, null, cfg);

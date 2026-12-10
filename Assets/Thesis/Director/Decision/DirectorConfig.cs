@@ -65,7 +65,12 @@ namespace Thesis.Director
         public int MaxStreak = 2;
 
         // ---- the reward (WP11; S4, S5: the student's provisional answers of 2026-11-18) ----
-        public RewardMode Reward = RewardMode.Graduated;
+        // Binary since 2026-12-10 (the student): gate G3 failed, the binary reward reaching G1's
+        // accuracy in all 20 seeds and the graduated one in 6 (Results/2026-11-24_gate-g3), and
+        // G3's rule, fixed beforehand, is "ship binary, report it". The four graduated parts are
+        // still computed and written to telemetry, so the pilot can check whether pressure and
+        // novelty depend on the strategy, which G3's problem could not.
+        public RewardMode Reward = RewardMode.Binary;
         public float RestructureWeight = 0.45f, SurvivedWeight = 0.25f, PressureWeight = 0.20f, NoveltyWeight = 0.10f;
         // Full credit for restructure at this mean change of the built features (normalised); more
         // counts the same. Also the binary control's threshold.

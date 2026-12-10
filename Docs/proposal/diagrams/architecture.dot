@@ -8,7 +8,7 @@ digraph architecture {
     style="rounded,dashed"; color="#94A3B8"; fontcolor="#334155";
     SimHost [label="SimHost\nfixed 0.02 s ticks, input to commands,\nevents out, records replay + telemetry", fillcolor="#E0F2FE", color="#0369A1"];
     Views   [label="Views\nFlowAgent, TowerView, HudOverlay,\nDeckBar, route lines, flow-field overlay"];
-    Director [label="DirectorHost\npicks the study condition,\nwraps it in SafePlanner"];
+    Director [label="DirectorHost + study start screen\nparticipant code -> version and seed,\nwraps the planner in SafePlanner"];
   }
 
   subgraph cluster_pure {
@@ -16,15 +16,15 @@ digraph architecture {
     style="rounded"; color="#0F766E"; fontcolor="#0F766E";
     Core     [label="Thesis.Core\nPCG32 streams, FNV-1a hashing,\nDetMath, deterministic JSON"];
     Sim      [label="Thesis.Sim\ntick loop, flow fields (SPFA), agents,\ncombat, economy, wave planners", fillcolor="#CCFBF1", color="#0F766E"];
-    Learning [label="Thesis.Learning\nBinnedPosterior, KernelEstimator,\nBeta sampler  (WP7)", style="rounded,filled,dashed"];
-    DirectorA [label="Thesis.Director\nBuildProfiler, strategies, layers,\nreward, telemetry", style="rounded,filled,dashed"];
+    Learning [label="Thesis.Learning\nBinnedPosterior, KernelEstimator,\nBeta sampler, test problem"];
+    DirectorA [label="Thesis.Director\nBuildProfiler, 5 strategies, price list,\nlayers, reward, telemetry, study sessions"];
     Harness  [label="Thesis.Harness\nscripted players, replay runner,\noffline ladder, gates"];
   }
 
   subgraph cluster_headless {
     label="Headless (.NET 9)"; labeljust=l; style="rounded,dashed"; color="#94A3B8"; fontcolor="#334155";
-    Cli   [label="Thesis.Cli\nrun, replay, pin, telemetry,\nentropy, balance, bench"];
-    Tests [label="NUnit tests\n661 tests, run by Unity\nand by dotnet test"];
+    Cli   [label="Thesis.Cli\nrun, replay, pin, telemetry, entropy,\nbalance, bench, synth, threat, profile,\nladder, gate, curve"];
+    Tests [label="NUnit tests\n907 tests, run by Unity\nand by dotnet test"];
   }
 
   SimHost -> Sim [label=" commands"];

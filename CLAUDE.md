@@ -25,11 +25,15 @@ S1 to S5 in `Docs/ARCHITECTURE.md` §10), to be revisited at the threshold freez
 (2026-11-24):** the reacting scripted player `reactive` and the offline ladder (`thesis ladder`; it does **not**
 hold at the top, full director = heuristic, and both directors end games in about half the waves of the static
 version, `Results/2026-11-24_ladder`), the gates (`thesis gate`; G1 and G2 pass, **G3 fails**: the binary reward
-learns faster, so by its rule the director should ship binary; not switched, the student's call), and the study's
+learns faster, so by its rule the director ships binary; **switched on 2026-12-10**, `DirectorConfig.Reward`), and the study's
 session setup (the `SessionStart` scene, `StudySessions`: seeds X 109, Y 116, practice 103). What remains is
 tuning and design: the balance pass, the threshold freeze, the pre-pilot checklist (`Docs/WORKPLAN.md`). The older scripted players were written for the random shop and lose wave 1 under
 today's rules; `builder` is the one that plays the game (7 to 16 waves against the old baseline; about 6 since the balance pass of 2026-11-24, which tuned the waves to a tester's boards, so the ladder needs a stronger scripted player). The student finishes the gameplay before WP7 starts.
-A course proposal describing the whole project is in `Docs/proposal/` (2026-10-28).
+A course proposal describing the whole project is in `Docs/proposal/` (submitted 2026-10-28;
+brought up to the December state and rewritten in plain English on 2026-12-09 as
+`Proposal-2026-12.docx` and `.pdf`; how to build it, and the appendix that must stay word for word,
+are in `Docs/proposal/README.md`). A 10-slide progress update for the supervisor (2026-12-10) is a
+private claude.ai deck: https://claude.ai/artifact/3XCxEamrZDscPCnHtA3tB3.
 
 Read §1 and §2 before writing any code.
 
@@ -281,8 +285,10 @@ Tools/dotnet/                 headless build of Assets/Thesis, and Thesis.Cli
                               (run, replay, ascii, pin, bench, telemetry, trace, entropy, balance, towers,
                               synth, threat, profile, ladder, gate)
 Tools/gdd/                    makes Docs/GDD.pdf and the pictures in Docs/gdd from Docs/GDD.md
-Docs/proposal/                the course proposal (Proposal.docx and .pdf), its figures, the
-                              Graphviz sources and the script that builds it (build-proposal.js)
+Docs/proposal/                the course proposal (submitted: Proposal.docx and .pdf; current:
+                              Proposal-2026-12.docx and .pdf), its figures, the Graphviz sources,
+                              the script that builds it (build-proposal.js), tools/ (docx-js and
+                              the Google Docs paste helpers) and README.md (how to build it)
 Maps/                         exported maps, Shapes.json, Towers.json and SimConfig.json (the game's
                               numbers); Fixture_Open38 and SampleScene are test fixtures
 Results/                      committed results; Results/pinned-replays (recordings and their
@@ -407,7 +413,7 @@ wave number.
 | I8 | No director logic on the per-frame path. | The simulation ticks 50 to 150 times a second. The director runs once per wave boundary and has 16 ms there (G2). |
 | I9 | `Thesis.Sim.Placement.CanPlace` is the single source of truth for placement legality, for walls and towers. `PlayerBuilder.AreTilesPlaceable` only wraps it, and `GhostPreviewer` keeps calling that wrapper. *(Reworded 2026-09-15, D3.)* | The preview can never disagree with a real click, and the harness uses the same rule. |
 | I10 | Shop offers are a pure function of `(rngSeed, waveIndex, rerollCount)`. They never depend on the study condition, the director, or the player's board. *(Added 2026-09-15.)* | Both conditions must see the same tower offers, or shop luck could explain the result. **Satisfied since WP-C3:** `ShopRoller.Roll` is given those three numbers, the roster and a count, and nothing else; a test plays five scripted players against both planners for 30 waves and reads the same offers from every session's telemetry. **Dormant since 2026-10-20:** the game has no random offers (build menu, §2); the rule stands for any random offer that comes back. |
-| I11 | The director shapes enemy waves only. It never touches the shop, tower stats, prices, or the player's budget. *(Added 2026-09-15.)* | Otherwise the director changes the player's power, and difficulty is no longer held constant (§3). **Knowingly broken since 2026-11-24 (the student):** the study pool has a fifth strategy, `raid_outposts`, whose raiders destroy collectors when the player leaves them unguarded; only the adaptive version sends it. Needs the supervisor's agreement before the pilot. **Earlier note (spec gap S14):** raiders destroy collectors and siege enemies knock towers out, so a strategy that sends them changes the player's income and firepower, which the static baseline does not. Before the pilot this needs a rule (counted in the threat budget, or sent the same way in both conditions) and the supervisor's agreement. |
+| I11 | The director shapes enemy waves only. It never touches the shop, tower stats, prices, or the player's budget. *(Added 2026-09-15.)* | Otherwise the director changes the player's power, and difficulty is no longer held constant (§3). **Knowingly broken since 2026-11-24 (the student):** the study pool has a fifth strategy, `raid_outposts`, whose raiders destroy collectors when the player leaves them unguarded; only the adaptive version sends it. **Decided 2026-12-10 (the student): the director may attack the player's income**, so `raid_outposts` stays in the adaptive version only and I11 stays broken on purpose; the thesis reports it as a limitation. **Earlier note (spec gap S14):** raiders destroy collectors and siege enemies knock towers out, so a strategy that sends them changes the player's income and firepower, which the static baseline does not. Before the pilot this needs a rule (counted in the threat budget, or sent the same way in both conditions) and the supervisor's agreement. |
 | I12 | Tower attacks resolve inside the simulation in whole ticks (an instant hit, or a delay fixed at the moment of firing). Projectile motion exists only in the Unity view. *(Added 2026-09-15.)* | Projectile physics would put frame-rate-dependent flight time back into the rules (I1). |
 
 If a task seems to require breaking one of these, stop and say so.
@@ -467,7 +473,9 @@ r = 0.45 * restructure   // |Δ profile| in normalised L1, capped at tau
 
 `survived` is what stops a strategy profiting by ending the run — a dead player
 builds nothing more. A binary control reward `(restructure >= tau) && survived`
-is **also implemented**; it is the control condition for gate G3, not dead code.
+is **also implemented**; it was the control condition for gate G3. **G3 failed, and since 2026-12-10
+the director learns from the binary reward** (`DirectorConfig.Reward`); the graduated parts above are
+still computed and written to telemetry.
 
 ### Update
 
