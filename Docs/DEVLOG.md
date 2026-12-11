@@ -3249,3 +3249,10 @@ session still chosen, so it started the same participant's same session again as
 and nothing led back to the start screen. In a study session that is not practice the button now
 reads "Back to the start screen" and goes there through `SessionSetup.ReturnToStart` (the replay is
 saved as the scene closes); practice and development runs keep Restart (`CanvasDashboard`).
+
+**The game-over screen in the kit.** At the student's request the game-over screen matches the new
+interface: the pause menu's dimmer, a parchment card, "GAME OVER" in the title face and ink, the
+wave reached in the body face, try-again as the gold button and Restart (or Back to the start
+screen) in stone. The scene's panel, title, line and buttons are kept and dressed in code
+(`CanvasDashboard.DressGameOver`, `LayOutGameOver`), so their wiring did not change; the card is
+as tall as what it holds, and the old overlap of try-again on the line is gone.

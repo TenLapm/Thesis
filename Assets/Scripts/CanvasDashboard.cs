@@ -109,6 +109,7 @@ public class CanvasDashboard : MonoBehaviour
 
         if (gameOverPanel != null)
         {
+            DressGameOver();
             gameOverPanel.SetActive(false);
         }
 
@@ -410,8 +411,6 @@ public class CanvasDashboard : MonoBehaviour
                 if (restartText == null) restartText = restartLabel.text;   // the scene's own wording
                 restartLabel.text = StudySessionOver ? "Back to the start screen" : restartText;
             }
-            var restartRect = (RectTransform)restartButton.transform;
-            if (StudySessionOver) restartRect.sizeDelta = new Vector2(Mathf.Max(restartRect.sizeDelta.x, 420f), restartRect.sizeDelta.y);
         }
         if (retryLabel != null)
         {
@@ -419,6 +418,102 @@ public class CanvasDashboard : MonoBehaviour
             retryLabel.text = "TRY WAVE " + (host != null ? host.RetryWaveNumber : 1) + " AGAIN";
             retryButton.gameObject.SetActive(host != null && host.CanRetryWave);
         }
+        LayOutGameOver();
+    }
+
+    // The game-over screen in the interface kit (2026-12-11, the student: "restyle the game over
+    // screen to match the new UI"): the scene's panel, title, line and buttons are kept, so their
+    // wiring is untouched, and dressed as the pause menu is: a dimmer, a parchment card, the title in
+    // the kit's title face and ink, try-again as the gold button and Restart in stone. Without the
+    // kit the same calls fall back to the rounded panels.
+    private RectTransform gameOverCard;
+
+    private void DressGameOver()
+    {
+        Image dim = gameOverPanel.GetComponent<Image>();
+        if (dim != null) dim.color = new Color(0.05f, 0.04f, 0.03f, 0.7f);   // the pause menu's dimmer
+
+        var card = new GameObject("Card", typeof(RectTransform));
+        card.transform.SetParent(gameOverPanel.transform, false);
+        card.transform.SetAsFirstSibling();   // under the title, the line and the buttons
+        gameOverCard = (RectTransform)card.transform;
+        gameOverCard.anchorMin = gameOverCard.anchorMax = gameOverCard.pivot = new Vector2(0.5f, 0.5f);
+        UiKit.Frame(card.transform, "Panel", new Color(0.36f, 0.29f, 0.23f, 0.97f)).raycastTarget = false;
+
+        Transform titleT = gameOverPanel.transform.Find("GameOverTitle");
+        TextMeshProUGUI title = titleT != null ? titleT.GetComponent<TextMeshProUGUI>() : null;
+        if (title != null)
+        {
+            UiKit.UseFont(title, true);
+            title.fontSize = 46f;
+            title.fontStyle = FontStyles.Bold;
+            title.color = UiKit.Ink;
+            title.overflowMode = TextOverflowModes.Overflow;   // Cinzel's line is taller than its size
+        }
+        if (gameOverTimeText != null)
+        {
+            UiKit.UseFont(gameOverTimeText, false);
+            gameOverTimeText.fontSize = 22f;
+            gameOverTimeText.fontStyle = FontStyles.Bold;   // the body face's regular reads faint on parchment
+            gameOverTimeText.color = UiKit.Ink;
+        }
+        DressButton(retryButton, "Gold");
+        DressButton(restartButton, "Stone");
+    }
+
+    private static void DressButton(Button button, string kind)
+    {
+        if (button == null) return;
+        Image image = button.targetGraphic as Image;
+        if (image != null)
+        {
+            UiKit.Dress(image, "Button_" + kind + "_Normal", kind == "Gold" ? new Color(0.85f, 0.66f, 0.2f) : new Color(0.5f, 0.48f, 0.45f));
+            if (UiKit.Sprite("Button_" + kind + "_Normal") != null)
+            {
+                button.transition = Selectable.Transition.SpriteSwap;
+                button.spriteState = new SpriteState
+                {
+                    highlightedSprite = UiKit.Sprite("Button_" + kind + "_Hover"),
+                    selectedSprite = UiKit.Sprite("Button_" + kind + "_Normal"),
+                    pressedSprite = UiKit.Sprite("Button_" + kind + "_Pressed"),
+                    disabledSprite = UiKit.Sprite("Button_" + kind + "_Disabled"),
+                };
+            }
+        }
+        TextMeshProUGUI label = button.GetComponentInChildren<TextMeshProUGUI>();
+        if (label != null)
+        {
+            UiKit.UseFont(label, true);
+            label.fontSize = 20f;
+            label.fontStyle = FontStyles.Bold;
+            label.color = UiKit.Ink;
+            label.alignment = TextAlignmentOptions.Center;
+            if (button.GetComponent<UiPress>() == null) button.gameObject.AddComponent<UiPress>().Content = label.rectTransform;
+        }
+    }
+
+    // Top to bottom on the card: the title, the line, try-again (when the wave can be played again),
+    // Restart or Back to the start screen. The card is as tall as what it holds.
+    private void LayOutGameOver()
+    {
+        if (gameOverCard == null) return;
+        bool retry = retryButton != null && retryButton.gameObject.activeSelf;
+        float height = retry ? 330f : 260f;
+        gameOverCard.sizeDelta = new Vector2(500f, height);
+        float top = height / 2f;
+        Place(gameOverPanel.transform.Find("GameOverTitle"), top - 62f, 440f, 64f);
+        Place(gameOverTimeText != null ? gameOverTimeText.transform : null, top - 112f, 440f, 34f);
+        if (retry) Place(retryButton.transform, top - 180f, 340f, 58f);
+        Place(restartButton != null ? restartButton.transform : null, top - (retry ? 250f : 180f), 340f, 56f);
+    }
+
+    private static void Place(Transform t, float y, float width, float height)
+    {
+        if (t == null) return;
+        var r = (RectTransform)t;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.5f);
+        r.anchoredPosition = new Vector2(0f, y);
+        r.sizeDelta = new Vector2(width, height);
     }
 
     private static bool StudySessionOver
