@@ -163,6 +163,10 @@ public class PlayerBuilder : MonoBehaviour
 
     public void Deselect() { Selected = null; }
 
+    // Whether Esc has something to cancel here (the hand, then the selection); when it has not, Esc
+    // opens the pause menu (PauseMenu reads this before this Update runs).
+    public bool HasSomethingToCancel => Tool != BuildTool.None || Selected != null;
+
     // The commands of the selected thing (the inspect pane's buttons).
     public void UpgradeSelected() { if (CanUpgrade(SelectedTower)) { upgradeNode = Selected; upgradeBench = -1; } }
 
@@ -669,7 +673,8 @@ public class PlayerBuilder : MonoBehaviour
     void Update()
     {
         HoverNode = null;
-        if (!isGameOver && Mouse.current != null && Keyboard.current != null)
+        // The pause menu owns the keys and the mouse while it is open (PauseMenu).
+        if (!isGameOver && !PauseMenu.IsOpen && Mouse.current != null && Keyboard.current != null)
         {
             bool overHud = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
             if (!overHud) HoverNode = NodeUnderMouse();

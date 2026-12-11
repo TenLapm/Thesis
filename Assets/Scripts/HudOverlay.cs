@@ -110,6 +110,19 @@ public class HudOverlay : MonoBehaviour
         lr.sizeDelta = new Vector2(50f, 50f);
         Place(UiKit.Icon(legend.transform, "Legend", 30f), new Vector2(10f, -10f));
         legendButton = (Image)legend.targetGraphic;
+        // Left of it: the pause menu's button, three bars (PauseMenu; Esc opens it too).
+        Button menu = UiKit.Button(transform, "Stone", "", PauseMenu.Open);
+        RectTransform mr = (RectTransform)menu.transform;
+        mr.anchorMin = mr.anchorMax = mr.pivot = new Vector2(1f, 1f);
+        mr.anchoredPosition = new Vector2(-14f - PlankWidth - 8f - 50f - 8f, -18f);
+        mr.sizeDelta = new Vector2(50f, 50f);
+        for (int i = 0; i < 3; i++)
+        {
+            RectTransform bar = Rect("Bar", menu.transform, new Vector2(0f, 1f), new Vector2(13f, -15f - i * 8f), new Vector2(24f, 4f));
+            Image line = bar.gameObject.AddComponent<Image>();
+            line.color = new Color(0.3f, 0.24f, 0.18f);   // the ink of the pause icon
+            line.raycastTarget = false;
+        }
 
         // Under the plank: the enemies of the wave, on a parchment scroll.
         chipsCard = Rect("WaveChips", transform, new Vector2(1f, 1f), new Vector2(-14f - PlankWidth, -ChipsTop), new Vector2(PlankWidth, 92f));

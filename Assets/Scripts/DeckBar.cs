@@ -119,6 +119,7 @@ public class DeckBar : MonoBehaviour
         if (GetComponent<DamagePanel>() == null) gameObject.AddComponent<DamagePanel>(); // the damage panel (2026-10-27)
         if (GetComponent<HudOverlay>() == null) gameObject.AddComponent<HudOverlay>(); // the HUD of the approved mockup (2026-10-27)
         if (GetComponent<DirectorOverlay>() == null) gameObject.AddComponent<DirectorOverlay>(); // F9, development only (WP14)
+        if (GetComponent<PauseMenu>() == null) gameObject.AddComponent<PauseMenu>(); // Esc: resume, settings, main menu (2026-12-11)
         if (GetComponent<StudySessionView>() == null) gameObject.AddComponent<StudySessionView>(); // the practice run's end, the experimenter's exit (WP14)
         HudArt.Skin(bar);
         HudArt.Skin(info);

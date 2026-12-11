@@ -3222,3 +3222,19 @@ came from Google Fonts under the SIL Open Font License, each with its licence te
 `Assets/Resources/UI/Fonts`; every HUD label goes through `UiKit.UseFont`.
 
 **Open:** dragging a card off the bar and the hover card were not checked with a real mouse.
+
+## 2026-12-11 — A pause menu
+
+The student asked for a pause menu to change settings or go back to the main menu
+(`PauseMenu`, design in `Docs/superpowers/specs/2026-12-11-pause-menu-design.md`). Esc opens it
+when there is nothing in the hand and nothing selected (Esc still cancels those first), and so
+does a three-bar button beside the route key. While it is open time is frozen, in a build phase
+too, and the speed comes back on closing; the dimmer takes every click and the builder's and the
+speed keys are ignored. It holds Resume, Settings (empty for now: the student, "it can be blank
+for now") and Main menu, which asks "End this session and go to the start screen?" and goes back
+through `SessionSetup.ReturnToStart`, saving the replay and telemetry as the scene closes. In a
+real study session (not practice) Main menu is hidden so a participant cannot end a session by
+accident; the experimenter keeps Ctrl+Shift+Q. Checked in play with scripted key presses and
+clicks: Esc with and without a selection, the button, Settings and Back, Esc back from a page,
+Stay, Resume (x6 restored), End session (start screen, time 1, replay saved), and the hidden
+button in session 1. View only; nothing in `Assets/Thesis` changed.

@@ -57,7 +57,8 @@ public class GameSpeedController : MonoBehaviour
 
     void Update()
     {
-        if (isGameOver) return;
+        // The pause menu has frozen time itself and gives it back on closing (PauseMenu).
+        if (isGameOver || PauseMenu.IsOpen) return;
 
         Keyboard kb = Keyboard.current;
         if (kb == null) return;
@@ -87,7 +88,7 @@ public class GameSpeedController : MonoBehaviour
     // on unpause - the button is greyed out then too, so this stays consistent.
     public void SetSpeedIndex(int index)
     {
-        if (isGameOver || IsPaused) return;
+        if (isGameOver || IsPaused || PauseMenu.IsOpen) return;
         if (index < 0 || index >= speedLevels.Length) return;
 
         speedIndex = index;
