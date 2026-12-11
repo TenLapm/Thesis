@@ -14,9 +14,11 @@ for p in ("E:/Thesis/Tools/blender", "E:/Thesis/Tools/blender/env"):
         sys.path.insert(0, p)
 import common  # noqa: E402
 import pieces  # noqa: E402
+import ground  # noqa: E402
 
 importlib.reload(common)
 importlib.reload(pieces)
+importlib.reload(ground)
 
 OUT = common.ROOT + "/Assets/Resources/Environment"
 
@@ -30,6 +32,7 @@ PIECES = {
     "Deposit": pieces.deposit,
     "Collector": pieces.collector,
     "Keep": pieces.keep,
+    "Gate": pieces.gate,
 }
 
 
@@ -41,6 +44,18 @@ def main():
         objs = common.hierarchy(root)
         path = common.export_fbx(name, root, path="%s/%s.fbx" % (OUT, name))
         out[name] = {"triangles": common.triangle_count(objs), "objects": [o.name for o in objs[1:]], "fbx": path}
+    return out
+
+
+def main_ground():
+    """The ground set (ground.py): every zone's slabs, the details and the world beyond the board."""
+    out = {}
+    for name, make in ground.all_pieces().items():
+        common.clear_scene()
+        root = make()
+        objs = common.hierarchy(root)
+        common.export_fbx(name, root, path="%s/%s.fbx" % (OUT, name))
+        out[name] = common.triangle_count(objs)
     return out
 
 

@@ -1,6 +1,6 @@
 ---
 name: tower-art
-description: Art direction and Blender workflow for the thesis game's 3D models (medieval with magic, dusk, stylized low-poly). Use before modelling, editing, exporting, rendering or reviewing any tower, enemy, wall, rock, ore, keep or board art in Blender, and before wiring models into TowerView.
+description: Art direction and Blender workflow for the thesis game's 3D models (medieval with magic, daytime, stylized low-poly). Use before modelling, editing, exporting, rendering or reviewing any tower, enemy, wall, rock, ore, keep or board art in Blender, and before wiring models into TowerView.
 ---
 
 # Tower art: rules for every Blender session
@@ -23,7 +23,9 @@ to follow while working.
 
 - **World: medieval with magic.** Stone, timber and iron for the mundane towers; rune fire, ice
   and crystal for the magic ones. No guns, gears or modern shapes.
-- **Mood: dusk.** The scene is dark blue-grey; the magic pieces carry their own light (emission).
+- **Mood: day** (since 2026-12-11; dusk before, see the day design spec). A bright, warm
+  daytime board; the magic pieces still carry their own light (emission), and in the game a
+  small real light beside it.
 - **Style: stylized low-poly**, like a painted tabletop miniature: chunky silhouettes, bevelled
   edges (a small bevel modifier, 1 to 2 segments), flat shading, flat colours with no image
   textures, slightly exaggerated proportions (a fat barrel, a tall thin spire). If a detail would
@@ -47,12 +49,12 @@ magic glow, wear this colour, so the tower is still named by its colour.
 | flak | `#FF59B3` pink | squat volley tower, a rack of bolts aimed at the sky, magenta fletching |
 | pylon | `#8CFF40` lime | standing rune stone, lime runes that glow; no weapon |
 
-Shared materials (dusk world):
+Shared materials (daytime world, since 2026-12-11):
 
 | Use | Colours |
 |---|---|
-| stone (plinth, masonry): top, face, shadow side | `#7B8091`, `#5D6170`, `#474A57` |
-| rock (natural) | `#4B5470`, `#3A4159`, `#2C3247` |
+| stone (plinth, masonry): top, face, shadow side | `#B9B4AA`, `#9A958C`, `#7D7870` |
+| rock (natural) | `#8C8378`, `#736B62`, `#5C554E` |
 | timber, light and dark | `#6E4D33`, `#5A3F2A` |
 | iron | `#2D3038` |
 | obsidian (brazier) | `#1E1A20`, `#141117` |
@@ -60,7 +62,7 @@ Shared materials (dusk world):
 | lava and fire, outer to core | `#FF6A10`, `#FF8C1A`, `#FFD27A` (emission) |
 | level ring: level 1, 2, 3 | `#CCD1DB`, `#66B3FF`, `#D980FF` |
 
-The ground the models are seen on is about `#1C2333`. Render checks use it as the background.
+The ground the models are seen on is about `#7FA05A` (meadow). Render checks use it as the background.
 
 ## Scale, pivot and parts
 
@@ -121,7 +123,7 @@ Render every tower two ways into `Tools/blender/renders/` and look at both befor
    screen. The tower must still say what it is, and its colour must still say which tower.
 2. **Close-up:** the same angle, the tower filling the frame, at 1024 px, for the student.
 
-Dark background `#1C2333`, one cool key light from the upper left, a weak fill, and the emission
+Meadow background `#7FA05A`, one warm key light (`#FFF1D6`) from the upper left, a weak cool fill, and the emission
 visible. Show the student both renders before moving on. Put the tower's three levels side by
 side in one extra render once level pieces exist.
 

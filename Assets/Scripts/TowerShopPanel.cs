@@ -71,6 +71,27 @@ public class TowerShopPanel : MonoBehaviour
     // With the build menu and the bottom bar, building is the bar's (DeckBar): this panel
     // keeps the ore, the power and the routes, and shrinks to them.
     private bool Compact => playerBuilder.BuildMenu && playerBuilder.deckBar != null;
+
+    // The route key (2026-12-11): with the build bar, all this panel still holds is the key to
+    // the route lines, so it becomes a small parchment note under the resource plank, opened by
+    // the legend button beside the plank (HudOverlay). Closed at the start.
+    [System.NonSerialized] public bool legendOpen;
+    private int legendRows;
+
+    // Puts the key `top` pixels under the top of the screen, `right` from its right edge, and
+    // returns the height it takes (0 when closed or not compact).
+    public float PlaceLegend(float top, float panelWidth, float right)
+    {
+        if (panel == null || playerBuilder == null || !Compact) return 0f;
+        bool shown = legendOpen && legendRows > 0;
+        if (panel.gameObject.activeSelf != shown) panel.gameObject.SetActive(shown);
+        if (!shown) return 0f;
+        float h = 44f + legendRows * 26f;
+        panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 1f);
+        panel.anchoredPosition = new Vector2(-right, -top);
+        panel.sizeDelta = new Vector2(panelWidth, h);
+        return h + 8f;
+    }
     private Image collectButton;
     private const float MenuRowHeight = 36f;
     private readonly List<LegendRow> legend = new List<LegendRow>();
@@ -118,6 +139,11 @@ public class TowerShopPanel : MonoBehaviour
     {
         canvasRect = GetComponent<RectTransform>();
         Build();
+        if (Compact)
+        {
+            UiKit.Dress(panel.GetComponent<Image>(), "Tooltip", PanelColor);
+            panel.gameObject.SetActive(false);
+        }
 
         // The line at the top that names the next wave grows with the wave ("30 basic +
         // 15 sapper + 15 flyer, from 3 sides"): it shrinks to its box and never runs
@@ -233,7 +259,7 @@ public class TowerShopPanel : MonoBehaviour
         // Collectors on ore deposits, in the place the free gear tool had.
         collectButton = ToolButton("COLLECT [C]", new Vector2(18f, row2), quarter, () => playerBuilder.SelectCollector());
 
-        Label(lower, "ROUTES", 17, Dim, TextAlignmentOptions.TopLeft, new Vector2(18f, -114f), new Vector2(120f, 24f), true);
+        Label(lower, "ROUTES", 17, KeyDim, TextAlignmentOptions.TopLeft, new Vector2(18f, -114f), new Vector2(120f, 24f), true);
         Color walker = pathPreviewer != null ? pathPreviewer.walkerColor : Color.magenta;
         Color sapper = pathPreviewer != null ? pathPreviewer.sapperColor : new Color(0.7f, 0.52f, 0.34f);
         Color flyer = pathPreviewer != null ? pathPreviewer.flyerColor : Color.cyan;
@@ -248,9 +274,9 @@ public class TowerShopPanel : MonoBehaviour
         tooltip.pivot = new Vector2(0f, 1f);
         tooltip.sizeDelta = new Vector2(360f, 40f);
         Image tipBack = tooltip.gameObject.AddComponent<Image>();
-        tipBack.color = new Color(0.04f, 0.06f, 0.1f, 0.92f);
+        UiKit.Dress(tipBack, "Tooltip", new Color(0.04f, 0.06f, 0.1f, 0.92f)); // the parchment tag by the mouse
         tipBack.raycastTarget = false;
-        tooltipText = Label(tooltip, "", 20, Bright, TextAlignmentOptions.MidlineLeft, new Vector2(12f, 0f), new Vector2(340f, 40f), false);
+        tooltipText = Label(tooltip, "", 20, UiKit.Present ? UiKit.Ink : Bright, TextAlignmentOptions.MidlineLeft, new Vector2(12f, 0f), new Vector2(340f, 40f), false);
         tooltipText.rectTransform.anchorMin = new Vector2(0f, 0f);
         tooltipText.rectTransform.anchorMax = new Vector2(1f, 1f);
         tooltipText.rectTransform.offsetMin = new Vector2(12f, 0f);
@@ -427,6 +453,10 @@ public class TowerShopPanel : MonoBehaviour
         return outline;
     }
 
+    // On the parchment key the text is ink; without the kit, the old light text on dark.
+    private Color KeyInk => UiKit.Present && Compact ? UiKit.Ink : Bright;
+    private Color KeyDim => UiKit.Present && Compact ? new Color(0.38f, 0.3f, 0.22f, 1f) : Dim;
+
     private void LegendLine(MovementClass movement, Color color, string name, string what)
     {
         RectTransform row = Rect("Route " + name, lower);
@@ -444,8 +474,8 @@ public class TowerShopPanel : MonoBehaviour
         image.color = color;
         image.raycastTarget = false;
 
-        Label(row, name, 18, Bright, TextAlignmentOptions.TopLeft, new Vector2(84f, -2f), new Vector2(110f, 26f), true);
-        Label(row, what, 16, Dim, TextAlignmentOptions.TopLeft, new Vector2(178f, -3f), new Vector2(240f, 26f), false);
+        Label(row, name, 18, KeyInk, TextAlignmentOptions.TopLeft, new Vector2(84f, -2f), new Vector2(110f, 26f), true);
+        Label(row, what, 16, KeyDim, TextAlignmentOptions.TopLeft, new Vector2(178f, -3f), new Vector2(200f, 26f), false);
         legend.Add(new LegendRow { root = row.gameObject, movement = movement });
     }
 
@@ -476,7 +506,7 @@ public class TowerShopPanel : MonoBehaviour
         collectButton.color = playerBuilder.Tool == BuildTool.Collector ? Teal : Edge;
 
         // Compact: the tools are in the bar, so the routes move up to where they were.
-        float lowerTop = Compact ? 80f - 108f : 80f + cardsHeight + 4f + gearHeight + 4f;
+        float lowerTop = Compact ? -102f : 80f + cardsHeight + 4f + gearHeight + 4f;
         Top(lower, lowerTop, LowerHeight);
         bool tools = !Compact;
         if (toolsLabel.gameObject.activeSelf != tools)
@@ -538,6 +568,7 @@ public class TowerShopPanel : MonoBehaviour
         Set(toolNote, note);
 
         float y = -140f;
+        legendRows = 0;
         for (int i = 0; i < legend.Count; i++)
         {
             bool shown = pathPreviewer != null && (legend[i].raid ? pathPreviewer.ShowsRaiders : pathPreviewer.Shows(legend[i].movement));
@@ -545,12 +576,11 @@ public class TowerShopPanel : MonoBehaviour
             if (!shown) continue;
             ((RectTransform)legend[i].root.transform).anchoredPosition = new Vector2(0f, y);
             y -= 26f;
+            legendRows++;
         }
 
         // Compact: the panel ends under the last route line.
-        float bottom = bottomInset;
-        if (Compact && canvasRect != null) bottom = Mathf.Max(bottomInset, canvasRect.rect.height - topInset - (lowerTop - y + 14f));
-        if (!Mathf.Approximately(panel.offsetMin.y, bottom)) panel.offsetMin = new Vector2(panel.offsetMin.x, bottom);
+        if (!Compact && !Mathf.Approximately(panel.offsetMin.y, bottomInset)) panel.offsetMin = new Vector2(panel.offsetMin.x, bottomInset);
 
         UpdateOverlay(state, offers, draft, setSize);
         UpdateTooltip();
@@ -867,14 +897,13 @@ public class TowerShopPanel : MonoBehaviour
         coreBanner.anchoredPosition = new Vector2(-120f, -100f);
         coreBanner.sizeDelta = new Vector2(860f, 196f);
         Image bannerBack = coreBanner.gameObject.AddComponent<Image>();
-        bannerBack.color = new Color(0.16f, 0.1f, 0.03f, 0.93f);
+        UiKit.Dress(bannerBack, "Panel", new Color(0.16f, 0.1f, 0.03f, 0.93f));
         bannerBack.raycastTarget = false; // the board behind it is still clicked through
-        TextMeshProUGUI bannerTitle = Label(coreBanner, "STEP 1:  PLACE YOUR CORE", 40, Gold, TextAlignmentOptions.Top, new Vector2(20f, -12f), new Vector2(820f, 50f), true);
-        TextMeshProUGUI bannerText = Label(coreBanner, "The glowing ball is your core. CLICK ANY TILE inside the gold frame to move it there.\nEnemies come in from the edges and walk to it. You can change your mind until the first wave.", 20, Bright, TextAlignmentOptions.Top, new Vector2(20f, -64f), new Vector2(820f, 56f), false);
+        TextMeshProUGUI bannerTitle = Label(coreBanner, "STEP 1:  PLACE YOUR CORE", 40, UiKit.Present ? new Color(0.5f, 0.22f, 0.08f) : Gold, TextAlignmentOptions.Top, new Vector2(20f, -12f), new Vector2(820f, 50f), true);
+        TextMeshProUGUI bannerText = Label(coreBanner, "The glowing ball is your core. CLICK ANY TILE inside the gold frame to move it there.\nEnemies come in from the edges and walk to it. You can change your mind until the first wave.", 20, UiKit.Present ? UiKit.Ink : Bright, TextAlignmentOptions.Top, new Vector2(20f, -64f), new Vector2(820f, 56f), false);
         bannerText.textWrappingMode = TextWrappingModes.Normal;
         bannerTitle.raycastTarget = bannerText.raycastTarget = false;
-        Image confirm = OverlayButton(coreBanner, "DONE: THE CORE STAYS HERE", new Vector2(0f, -54f), 420f, () => playerBuilder.ConfirmCore(), out _, out _);
-        confirm.color = Gold;
+        OverlayButton(coreBanner, "DONE: THE CORE STAYS HERE", new Vector2(0f, -60f), 420f, () => playerBuilder.ConfirmCore(), out _, out _, "Gold");
         coreBanner.gameObject.SetActive(false);
 
         // The upgrade's choices: a small window in the middle, one button per buff.
@@ -882,8 +911,8 @@ public class TowerShopPanel : MonoBehaviour
         upgradePanel.anchorMin = upgradePanel.anchorMax = upgradePanel.pivot = new Vector2(0.5f, 0.5f);
         upgradePanel.anchoredPosition = new Vector2(-120f, 40f);
         upgradePanel.sizeDelta = new Vector2(640f, 110f + TowerUpgradeChoices.All.Length * 58f);
-        upgradePanel.gameObject.AddComponent<Image>().color = new Color(0.04f, 0.06f, 0.1f, 0.97f);
-        upgradeTitle = Label(upgradePanel, "", 22, Gold, TextAlignmentOptions.Top, new Vector2(20f, -14f), new Vector2(600f, 30f), true);
+        UiKit.Dress(upgradePanel.gameObject.AddComponent<Image>(), "Panel", new Color(0.04f, 0.06f, 0.1f, 0.97f));
+        upgradeTitle = Label(upgradePanel, "", 22, UiKit.Present ? UiKit.Ink : Gold, TextAlignmentOptions.Top, new Vector2(20f, -14f), new Vector2(600f, 30f), true);
         // Four places; each tower type fills them with its own choices (2026-10-24).
         for (int i = 0; i < TowerUpgradeChoices.All.Length; i++)
         {
@@ -893,7 +922,7 @@ public class TowerShopPanel : MonoBehaviour
             upgradeButtons.Add(button.gameObject);
             upgradeLabels.Add(label);
         }
-        OverlayButton(upgradePanel, "NOT NOW", new Vector2(0f, -(upgradePanel.sizeDelta.y / 2f) + 34f), 200f, () => playerBuilder.CancelUpgrade(), out _, out _).color = Edge;
+        OverlayButton(upgradePanel, "NOT NOW", new Vector2(0f, -(upgradePanel.sizeDelta.y / 2f) + 34f), 200f, () => playerBuilder.CancelUpgrade(), out _, out _);
         upgradePanel.gameObject.SetActive(false);
 
         moveCore = OverlayButton(transform, "MOVE CORE", Vector2.zero, 200f, () => playerBuilder.ReopenCore(), out _, out _).rectTransform;
@@ -909,27 +938,23 @@ public class TowerShopPanel : MonoBehaviour
         rect.anchoredPosition = new Vector2(x, y);
     }
 
-    private Image OverlayButton(Transform parent, string text, Vector2 at, float buttonWidth, UnityEngine.Events.UnityAction onClick, out TextMeshProUGUI label, out CanvasGroup group)
+    // A button of the overlays: the kit's stone (or gold) button, or the old outlined one.
+    private Image OverlayButton(Transform parent, string text, Vector2 at, float buttonWidth, UnityEngine.Events.UnityAction onClick, out TextMeshProUGUI label, out CanvasGroup group, string kind = "Stone")
     {
-        RectTransform root = Rect("Button", parent);
+        Button button = UiKit.Button(parent, kind, text, () => onClick());
+        var root = (RectTransform)button.transform;
         Centre(root, at.x, at.y);
         root.sizeDelta = new Vector2(buttonWidth, 50f);
-        Image outline = root.gameObject.AddComponent<Image>();
-        outline.color = Teal;
         group = root.gameObject.AddComponent<CanvasGroup>();
-        RectTransform inner = Rect("Fill", root);
-        inner.anchorMin = Vector2.zero;
-        inner.anchorMax = Vector2.one;
-        inner.offsetMin = new Vector2(2f, 2f);
-        inner.offsetMax = new Vector2(-2f, -2f);
-        Image fill = inner.gameObject.AddComponent<Image>();
-        fill.color = CardColor;
-        fill.raycastTarget = false;
-        label = Label(root, text, 21, Bright, TextAlignmentOptions.Center, Vector2.zero, new Vector2(buttonWidth, 50f), true);
-        Button button = root.gameObject.AddComponent<Button>();
-        button.transition = Selectable.Transition.None;
-        button.onClick.AddListener(onClick);
-        return outline;
+        label = root.GetComponentInChildren<TextMeshProUGUI>();
+        label.fontSize = 21f;
+        // A long buff line ("Napalm: sets enemies burning ...") shrinks to its button, never cut.
+        label.enableAutoSizing = true;
+        label.fontSizeMin = 13f;
+        label.fontSizeMax = 21f;
+        label.margin = new Vector4(12f, 0f, 12f, 0f);
+        if (!UiKit.Present) label.color = Bright;
+        return (Image)button.targetGraphic;
     }
 
     // Hidden means unseen and untouchable, not switched off: a card dragged off the
@@ -1034,7 +1059,7 @@ public class TowerShopPanel : MonoBehaviour
         if (!show) return;
 
         Set(tooltipText, text);
-        tooltip.sizeDelta = new Vector2(tooltipText.preferredWidth + 28f, 38f); // no cap: one line, never past the outline
+        tooltip.sizeDelta = new Vector2(tooltipText.preferredWidth + 36f, 44f); // no cap: one line, never past the outline
         Vector2 mouse = Mouse.current.position.ReadValue();
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, mouse, null, out Vector2 local))
         {
@@ -1101,6 +1126,7 @@ public class TowerShopPanel : MonoBehaviour
         label.color = color;
         label.alignment = align;
         label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        UiKit.UseFont(label, bold && size >= 20f);   // the kit's fonts: Cinzel for headings and big numbers
         label.textWrappingMode = TextWrappingModes.NoWrap;
         // A text too long for its box shrinks to fit, and past that is cut with dots; it never runs over its neighbour.
         label.enableAutoSizing = true;

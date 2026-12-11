@@ -52,8 +52,8 @@ def tower(tower_id):
 
 def build():
     common.clear_scene()
-    m_tile = common.mat_flat("ground_tile", "#232B3E")
-    m_edge = common.mat_flat("ground_edge", "#171C29")
+    m_tile = common.mat_flat("ground_tile", "ground")
+    m_edge = common.mat_flat("ground_edge", "#5F7F45")
     m = pieces.env_materials()
     for row in range(ROWS):
         for col in range(COLS):

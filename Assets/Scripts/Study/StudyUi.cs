@@ -67,8 +67,24 @@ public static class StudyUi
         return r;
     }
 
-    public static void Card(RectTransform r, Color fill, Color edge)
+    // The study screens wear the game's kit (2026-12-11): a parchment card in a wooden frame,
+    // dark ink on it, stone buttons; a sunken slot for the code field. Without the kit's sprites,
+    // the old dark rounded cards with light text.
+    public static bool Kit => UiKit.Present;
+    public static Color Ink => Kit ? UiKit.Ink : HudOverlay.Bright;
+    public static Color Soft => Kit ? new Color(0.38f, 0.3f, 0.22f) : HudOverlay.Dim;
+    public static Color Title => Kit ? new Color(0.5f, 0.22f, 0.08f) : HudOverlay.Teal;
+    public static Color Ground => Kit ? new Color(0.16f, 0.12f, 0.09f, 1f) : HudOverlay.Ink;
+
+    public static void Card(RectTransform r, Color fill, Color edge, string frame = "Panel")
     {
+        if (Kit)
+        {
+            Image kit = r.gameObject.AddComponent<Image>();
+            UiKit.Dress(kit, frame, fill);
+            kit.raycastTarget = false;
+            return;
+        }
         Image outline = r.gameObject.AddComponent<Image>();
         outline.sprite = HudArt.Rounded(10);
         outline.type = Image.Type.Sliced;
@@ -93,6 +109,7 @@ public static class StudyUi
         label.color = color;
         label.alignment = align;
         label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        UiKit.UseFont(label, bold && size >= 20f);   // the kit's fonts: Cinzel for headings and big numbers
         label.textWrappingMode = TextWrappingModes.Normal;
         label.raycastTarget = false;
         return label;
@@ -100,6 +117,16 @@ public static class StudyUi
 
     public static Button Button(Transform parent, string text, Vector2 at, Vector2 size, Action onClick)
     {
+        if (Kit)
+        {
+            Button stone = UiKit.Button(parent, "Stone", text, onClick);
+            var sr = (RectTransform)stone.transform;
+            sr.anchorMin = sr.anchorMax = sr.pivot = new Vector2(0.5f, 0.5f);
+            sr.anchoredPosition = at;
+            sr.sizeDelta = size;
+            stone.GetComponentInChildren<TextMeshProUGUI>().fontSize = 22f;
+            return stone;
+        }
         RectTransform r = Centered("Button", parent, at, size);
         Card(r, HudOverlay.Ink, HudOverlay.Teal);
         r.GetComponent<Image>().raycastTarget = true;
@@ -115,7 +142,7 @@ public static class StudyUi
     public static TMP_InputField Field(Transform parent, string placeholder, Vector2 at, Vector2 size)
     {
         RectTransform r = Centered("Field", parent, at, size);
-        Card(r, HudOverlay.Ink, HudOverlay.Edge);
+        Card(r, HudOverlay.Ink, HudOverlay.Edge, "Slot");   // dark, so the light text below stays
         r.GetComponent<Image>().raycastTarget = true;
         RectTransform area = Stretch("Text Area", r);
         area.offsetMin = new Vector2(16f, 6f);

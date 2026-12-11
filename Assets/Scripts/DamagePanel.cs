@@ -19,6 +19,8 @@ public class DamagePanel : MonoBehaviour
 
     // Where its top edge stands, from the top of the Canvas; HudOverlay puts it under the wave's chips.
     [System.NonSerialized] public float top = -262f;
+    // The height it may take before it reaches the controls (HudOverlay); rows past it are not shown.
+    [System.NonSerialized] public float room = float.MaxValue;
     private const float RowHeight = 30f;
     private const float BarWidth = 150f;
 
@@ -61,11 +63,10 @@ public class DamagePanel : MonoBehaviour
     {
         panel = Rect("DamagePanel", transform);
         panel.anchorMin = panel.anchorMax = panel.pivot = new Vector2(1f, 1f);
-        panel.anchoredPosition = new Vector2(-24f, -262f);
+        panel.anchoredPosition = new Vector2(-14f, -262f);   // under the plank's right edge (HudOverlay)
         panel.sizeDelta = new Vector2(Width, 56f + Rows * RowHeight + 30f);
-        panel.gameObject.AddComponent<Image>().color = Back;
-        panel.GetComponent<Image>().sprite = HudArt.Rounded(10);
-        panel.GetComponent<Image>().type = Image.Type.Sliced;
+        Leather(panel.gameObject.AddComponent<Image>());
+        if (!UiKit.Present) { panel.GetComponent<Image>().sprite = HudArt.Rounded(10); panel.GetComponent<Image>().type = Image.Type.Sliced; }
         Button toggle = panel.gameObject.AddComponent<Button>();
         toggle.transition = Selectable.Transition.None;
         toggle.onClick.AddListener(Cycle);
@@ -92,7 +93,7 @@ public class DamagePanel : MonoBehaviour
         toast.anchorMin = toast.anchorMax = toast.pivot = new Vector2(0.5f, 1f);
         toast.anchoredPosition = new Vector2(0f, -150f);
         toast.sizeDelta = new Vector2(620f, 40f);
-        toast.gameObject.AddComponent<Image>().color = Back;
+        Leather(toast.gameObject.AddComponent<Image>());
         toast.GetComponent<Image>().sprite = HudArt.Rounded(10);
         toast.GetComponent<Image>().type = Image.Type.Sliced;
         toastText = Label(toast, "", 17, Bright, TextAlignmentOptions.Center, new Vector2(10f, -7f), new Vector2(600f, 26f), false);
@@ -111,7 +112,8 @@ public class DamagePanel : MonoBehaviour
         panel.anchoredPosition = new Vector2(-14f, top);
         // Off, it shrinks to its title, so it can be clicked back on.
         // As tall as its rows (at least one), plus the title and the line under them.
-        int rowsShown = Mathf.Clamp(CountShown(host.State), 1, Rows);
+        int fit = Mathf.Max(1, Mathf.FloorToInt((Mathf.Min(room, 100000f) - 86f) / RowHeight));
+        int rowsShown = Mathf.Clamp(CountShown(host.State), 1, Mathf.Min(Rows, fit));
         panel.sizeDelta = new Vector2(Width, on ? 56f + rowsShown * RowHeight + 30f : 40f);
         footer.rectTransform.anchoredPosition = new Vector2(14f, -46f - rowsShown * RowHeight);
         bool wave = mode == Mode.Wave;
@@ -140,7 +142,7 @@ public class DamagePanel : MonoBehaviour
         for (int i = 0; i < rows.Count; i++)
         {
             Row row = rows[i];
-            bool shown = on && i < sorted.Count;
+            bool shown = on && i < sorted.Count && i < fit;
             if (row.root.activeSelf != shown) row.root.SetActive(shown);
             if (!shown) continue;
             TowerState t = sorted[i];
@@ -230,9 +232,18 @@ public class DamagePanel : MonoBehaviour
         label.color = color;
         label.alignment = align;
         label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        UiKit.UseFont(label, bold && size >= 20f);   // the kit's fonts: Cinzel for headings and big numbers
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Ellipsis;
         label.raycastTarget = false;
         return label;
+    }
+
+    // The kit's panel darkened to leather, as DeckBar's inspect pane (2026-12-11): the rows are
+    // light text and coloured bars made for a dark back. Without the kit, the old dark panel.
+    private static void Leather(Image image)
+    {
+        UiKit.Dress(image, "Panel", Back);
+        if (UiKit.Present) image.color = new Color(0.36f, 0.29f, 0.23f, 0.98f);
     }
 }

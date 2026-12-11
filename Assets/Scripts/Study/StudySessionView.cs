@@ -23,8 +23,8 @@ public class StudySessionView : MonoBehaviour
         RectTransform shade = StudyUi.Backdrop(canvas.transform, StudyUi.Shade);
         RectTransform card = StudyUi.Centered("Card", shade, Vector2.zero, new Vector2(560f, 260f));
         StudyUi.Card(card, HudOverlay.Panel, HudOverlay.Teal);
-        StudyUi.Label(card, "Practice over", 36, HudOverlay.Teal, new Vector2(0f, 70f), new Vector2(500f, 50f), true);
-        StudyUi.Label(card, "That was " + StudySessions.PracticeWaves + " waves. The real session starts from the start screen.", 20, HudOverlay.Bright, new Vector2(0f, 10f), new Vector2(480f, 60f));
+        StudyUi.Label(card, "Practice over", 36, StudyUi.Title, new Vector2(0f, 70f), new Vector2(500f, 50f), true);
+        StudyUi.Label(card, "That was " + StudySessions.PracticeWaves + " waves. The real session starts from the start screen.", 20, StudyUi.Ink, new Vector2(0f, 10f), new Vector2(480f, 60f));
         StudyUi.Button(card, "Back to the start screen", new Vector2(0f, -75f), new Vector2(340f, 56f), SessionSetup.ReturnToStart);
         practicePanel = shade.gameObject;
         practicePanel.SetActive(false);

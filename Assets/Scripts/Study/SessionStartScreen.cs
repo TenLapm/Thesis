@@ -19,14 +19,14 @@ public class SessionStartScreen : MonoBehaviour
     void Start()
     {
         Canvas canvas = StudyUi.Overlay("Start screen", 10);
-        StudyUi.Backdrop(canvas.transform, HudOverlay.Ink);
+        StudyUi.Backdrop(canvas.transform, StudyUi.Ground);
 
         RectTransform card = StudyUi.Centered("Card", canvas.transform, Vector2.zero, new Vector2(640f, 520f));
         StudyUi.Card(card, HudOverlay.Panel, HudOverlay.Edge);
-        StudyUi.Label(card, Application.productName.ToUpperInvariant(), 44, HudOverlay.Teal, new Vector2(0f, 200f), new Vector2(560f, 60f), true);
+        StudyUi.Label(card, Application.productName.ToUpperInvariant(), 44, StudyUi.Title, new Vector2(0f, 200f), new Vector2(560f, 60f), true);
 
         choosePane = StudyUi.Stretch("Choose", card);
-        StudyUi.Label(choosePane, "Participant code", 22, HudOverlay.Dim, new Vector2(0f, 120f), new Vector2(400f, 30f));
+        StudyUi.Label(choosePane, "Participant code", 22, StudyUi.Soft, new Vector2(0f, 120f), new Vector2(400f, 30f));
         code = StudyUi.Field(choosePane, "P01", new Vector2(0f, 70f), new Vector2(260f, 58f));
         StudyUi.Button(choosePane, "Practice (3 waves)", new Vector2(0f, -20f), new Vector2(360f, 56f), () => Choose(0));
         StudyUi.Button(choosePane, "Session 1", new Vector2(-95f, -95f), new Vector2(170f, 56f), () => Choose(1));
@@ -34,7 +34,7 @@ public class SessionStartScreen : MonoBehaviour
         message = StudyUi.Label(choosePane, "", 20, new Color(0.98f, 0.45f, 0.35f), new Vector2(0f, -170f), new Vector2(560f, 50f));
 
         confirmPane = StudyUi.Stretch("Confirm", card);
-        confirmText = StudyUi.Label(confirmPane, "", 30, HudOverlay.Bright, new Vector2(0f, 60f), new Vector2(560f, 120f), true);
+        confirmText = StudyUi.Label(confirmPane, "", 30, StudyUi.Ink, new Vector2(0f, 60f), new Vector2(560f, 120f), true);
         StudyUi.Button(confirmPane, "Start", new Vector2(95f, -80f), new Vector2(170f, 56f), Begin);
         StudyUi.Button(confirmPane, "Back", new Vector2(-95f, -80f), new Vector2(170f, 56f), () => Show(false));
         Show(false);

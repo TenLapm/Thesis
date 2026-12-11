@@ -203,7 +203,9 @@ public class PathPreviewer : MonoBehaviour
             }
 
             LineRenderer line = LineAt(used++);
-            line.startWidth = line.endWidth = faint ? lineWidth * waveWidthFactor : lineWidth;
+            // a ribbon needs room for its chevrons: at least half a unit across
+            float width = ribbonMaterial != null ? Mathf.Max(lineWidth, 0.5f) : lineWidth;
+            line.startWidth = line.endWidth = faint ? width * waveWidthFactor : width;
             if (faint) color.a *= waveAlpha;
             line.startColor = line.endColor = color;
             line.positionCount = points.Count;
@@ -215,8 +217,12 @@ public class PathPreviewer : MonoBehaviour
         for (int i = 0; i < entries.Count; i++)
         {
             GameObject marker = MarkerAt(i, cell);
-            Vector3 p = SceneMapBuilder.ToWorld(grid.Get(host.Map.Spawns[entries[i]]).Position, y - lineHoverHeight + 0.06f);
+            TileCoord at = host.Map.Spawns[entries[i]];
+            Vector3 p = SceneMapBuilder.ToWorld(grid.Get(at).Position, y - lineHoverHeight + 0.06f);
             marker.transform.position = p;
+            // A gate's posts stand along the board's edge, either side of the way in.
+            bool sideEdge = at.X == 0 || at.X == host.Map.Width - 1;
+            marker.transform.rotation = Quaternion.Euler(0f, sideEdge ? 90f : 0f, 0f);
         }
         EntryCount = entries.Count;
         Show(used, entries.Count);
@@ -226,14 +232,85 @@ public class PathPreviewer : MonoBehaviour
 
     private LineRenderer LineAt(int index)
     {
-        while (lines.Count <= index) lines.Add(TowerView.Line(transform, "Route " + lines.Count, walkerColor, lineWidth, false));
+        while (lines.Count <= index)
+        {
+            LineRenderer line = TowerView.Line(transform, "Route " + lines.Count, walkerColor, lineWidth, false);
+            Material ribbon = Ribbon();
+            if (ribbon != null)
+            {
+                line.sharedMaterial = ribbon;
+                line.textureMode = LineTextureMode.Tile;
+            }
+            lines.Add(line);
+        }
         return lines[index];
+    }
+
+    // The routes as ribbons of chevrons that flow toward the core (2026-12-11): which way the
+    // enemies go, seen without reading where the line starts. One material for every route, its
+    // texture made here; the colour is the line's own (vertex colour), as before. The material is
+    // an asset in Resources so its shader is in every build; without it the plain lines stay.
+    private static Material ribbonMaterial;
+    private const float ChevronSpacing = 1.25f;  // world units from one chevron to the next
+    private const float FlowSpeed = 1.2f;        // world units a second
+
+    private static Material Ribbon()
+    {
+        if (ribbonMaterial != null) return ribbonMaterial;
+        Material asset = Resources.Load<Material>("RouteRibbon");
+        if (asset == null) return null;
+        ribbonMaterial = new Material(asset);
+        const int w = 64, h = 32;
+        var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Repeat, filterMode = FilterMode.Bilinear };
+        var px = new Color32[w * h];
+        for (int y = 0; y < h; y++)
+        {
+            float across = Mathf.Abs((y + 0.5f) / h - 0.5f) * 2f;        // 0 in the middle, 1 at the edges
+            for (int x = 0; x < w; x++)
+            {
+                // a ">" whose arms reach back from its point, over a faint band so the route stays a line
+                float along = (x + 0.5f) / w;
+                float d = Mathf.Abs(along - (0.75f - 0.35f * across));
+                float chevron = Mathf.Clamp01(1f - (d - 0.07f) / 0.04f);
+                byte a = (byte)(255f * Mathf.Max(chevron, across < 0.92f ? 0.45f : 0f));
+                px[y * w + x] = new Color32(255, 255, 255, a);
+            }
+        }
+        tex.SetPixels32(px);
+        tex.Apply();
+        ribbonMaterial.SetTexture("_BaseMap", tex);
+        ribbonMaterial.SetTextureScale("_BaseMap", new Vector2(1f / ChevronSpacing, 1f));
+        return ribbonMaterial;
+    }
+
+    void LateUpdate()
+    {
+        // The route's points run from the entry to the core, so the pattern moving back along the
+        // texture moves it toward the core. Unscaled time: the routes are read in the build
+        // phase, when the game may be paused.
+        if (ribbonMaterial != null)
+            ribbonMaterial.SetTextureOffset("_BaseMap", new Vector2(-(Time.unscaledTime * FlowSpeed / ChevronSpacing) % 1f, 0f));
     }
 
     private GameObject MarkerAt(int index, float cell)
     {
         while (markers.Count <= index)
         {
+            // This wave's entry as a gate of two fire posts (Tools/blender/env/pieces.py gate,
+            // 2026-12-11), its fire lighting the scorched ground; the red disc without the model.
+            GameObject gate = BoardArt.Load("Gate");
+            if (gate != null)
+            {
+                var holder = new GameObject("Entry " + markers.Count);
+                holder.transform.SetParent(transform, false);
+                GameObject art = Instantiate(gate, holder.transform, false);
+                art.name = "Model";
+                art.transform.localPosition = new Vector3(0f, -0.06f, 0f);
+                art.transform.localScale = Vector3.one * (cell / 2f) * 1.3f;
+                BoardLights.Point(holder.transform, BoardLights.Ember, 1.5f, 6f, cell * 0.8f);
+                markers.Add(holder);
+                continue;
+            }
             GameObject marker = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             marker.name = "Entry " + markers.Count;
             Destroy(marker.GetComponent<Collider>());

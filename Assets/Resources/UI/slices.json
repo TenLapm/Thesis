@@ -1,0 +1,122 @@
+{
+  "Badge": [
+    28,
+    18,
+    28,
+    18
+  ],
+  "BarFill_Core": [
+    8,
+    8,
+    8,
+    8
+  ],
+  "BarFill_Wave": [
+    8,
+    8,
+    8,
+    8
+  ],
+  "BarFrame": [
+    26,
+    22,
+    26,
+    22
+  ],
+  "Button_Gold_Disabled": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Button_Gold_Hover": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Button_Gold_Normal": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Button_Gold_Pressed": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Button_Stone_Disabled": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Button_Stone_Hover": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Button_Stone_Normal": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Button_Stone_Pressed": [
+    34,
+    30,
+    34,
+    30
+  ],
+  "Card": [
+    26,
+    26,
+    26,
+    26
+  ],
+  "CardActive": [
+    26,
+    26,
+    26,
+    26
+  ],
+  "Panel": [
+    44,
+    44,
+    44,
+    44
+  ],
+  "Plaque": [
+    40,
+    40,
+    40,
+    40
+  ],
+  "Slot": [
+    22,
+    22,
+    22,
+    22
+  ],
+  "Tab": [
+    24,
+    20,
+    24,
+    20
+  ],
+  "TabActive": [
+    24,
+    20,
+    24,
+    20
+  ],
+  "Tooltip": [
+    30,
+    30,
+    30,
+    30
+  ]
+}

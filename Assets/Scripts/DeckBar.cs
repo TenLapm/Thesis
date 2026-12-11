@@ -70,6 +70,7 @@ public class DeckBar : MonoBehaviour
         public TextMeshProUGUI name, price, note;
         public CanvasGroup group;
         public System.Action onClick;
+        public Sprite plain, picture;   // the icon's own sprite; the portrait or kit icon, if any
         public string tip;     // the card's body (rich text); the note when null
         public TowerDef def;   // a tower or pylon: the card shows its stat bars
         public string noteText;
@@ -84,11 +85,14 @@ public class DeckBar : MonoBehaviour
     // for a collector, sell.
     private readonly List<Action> gizmos = new List<Action>();
     private readonly List<Action> categoryButtons = new List<Action>();
+    private readonly List<Image> categoryIcons = new List<Image>();
     private readonly List<Item> items = new List<Item>();
     private int category;
-    private static readonly string[] Categories = { "TOWERS", "ECONOMY", "GEAR", "ORDERS" };
-    private static readonly string[] CategoryIcons = { "tower", "gem", "sword", "flag" };
-    private const float ItemWidth = 140f;
+    // The tabs of the war table (2026-12-11, the spec §5): walls first, because a wall is what a
+    // tower stands on; the upgrade and target tools sit with the gear under UPGRADES.
+    private static readonly string[] Categories = { "WALLS", "TOWERS", "ECONOMY", "UPGRADES" };
+    private static readonly string[] CategoryIcons = { "flag", "tower", "gem", "up" };
+    private const float ItemWidth = 160f;
     private const float ItemHeight = 70f;
     private const int ItemsPerRow = 4;
 
@@ -132,8 +136,10 @@ public class DeckBar : MonoBehaviour
         bar.anchorMax = new Vector2(1f, 0f);
         bar.pivot = new Vector2(0.5f, 0f);
         bar.offsetMin = new Vector2(14f, 10f);
+        // The controls at the bottom right are narrower than the shop panel was (HudOverlay).
+        rightInset = 348f;
         bar.offsetMax = new Vector2(-rightInset, 10f + height);
-        bar.gameObject.AddComponent<Image>().color = PanelColor;
+        UiKit.Dress(bar.gameObject.AddComponent<Image>(), "Panel", PanelColor);
         bar.SetAsFirstSibling();
 
         // What the turn allows.
@@ -167,12 +173,12 @@ public class DeckBar : MonoBehaviour
         buildArea.anchorMin = buildArea.anchorMax = new Vector2(0f, 1f);
         buildArea.pivot = new Vector2(0f, 1f);
         buildArea.anchoredPosition = new Vector2(256f, 0f);
-        buildArea.sizeDelta = new Vector2(132f + ItemsPerRow * (ItemWidth + 6f), height);
+        buildArea.sizeDelta = new Vector2(144f + ItemsPerRow * (ItemWidth + 6f), height);
         for (int c = 0; c < Categories.Length; c++)
         {
             int which = c;
-            Action button = Button(buildArea, Categories[c], new Vector2(0f, -32f - c * 38f), 122f, () => category = which);
-            HudArt.AddIcon(button.root.transform, CategoryIcons[c], Bright, new Vector2(8f, -8f), 18f);
+            Action button = Button(buildArea, Categories[c], new Vector2(0f, -32f - c * 38f), 136f, () => category = which);
+            categoryIcons.Add(HudArt.AddIcon(button.root.transform, CategoryIcons[c], Bright, new Vector2(8f, -8f), 18f));
             button.label.rectTransform.offsetMin = new Vector2(32f, button.label.rectTransform.offsetMin.y);
             button.label.alignment = TextAlignmentOptions.Left;
             categoryButtons.Add(button);
@@ -187,7 +193,7 @@ public class DeckBar : MonoBehaviour
         info.anchoredPosition = new Vector2(14f, 18f + height);
         info.sizeDelta = new Vector2(330f, 308f);
         Image infoBack = info.gameObject.AddComponent<Image>();
-        infoBack.color = new Color(0.04f, 0.06f, 0.1f, 0.94f);
+        Leather(infoBack, new Color(0.04f, 0.06f, 0.1f, 0.94f));
         infoBack.raycastTarget = false;
         BuildInfoHeader();
         infoText = Label(info, "", 14, Bright, TextAlignmentOptions.TopLeft, new Vector2(14f, -156f), new Vector2(302f, 92f), false); // ends above the commands
@@ -212,7 +218,7 @@ public class DeckBar : MonoBehaviour
         tipBox.pivot = new Vector2(0f, 0f);
         tipBox.sizeDelta = new Vector2(CardWidth, 150f);
         Image tipBack = tipBox.gameObject.AddComponent<Image>();
-        tipBack.color = new Color(0.03f, 0.05f, 0.09f, 0.97f);
+        Leather(tipBack, new Color(0.03f, 0.05f, 0.09f, 0.97f));
         tipBack.raycastTarget = false;
         BuildCard();
         tipText = Label(tipBox, "", 14, Bright, TextAlignmentOptions.TopLeft, new Vector2(14f, -72f), new Vector2(CardWidth - 28f, 200f), false);
@@ -228,7 +234,7 @@ public class DeckBar : MonoBehaviour
         spareArea.pivot = new Vector2(0.5f, 0f);
         spareArea.anchoredPosition = new Vector2(-rightInset / 2f, 20f + height);
         spareArea.sizeDelta = new Vector2(760f, 150f);
-        spareArea.gameObject.AddComponent<Image>().color = new Color(0.16f, 0.1f, 0.04f, 0.96f);
+        Leather(spareArea.gameObject.AddComponent<Image>(), new Color(0.16f, 0.1f, 0.04f, 0.96f));
         spareText = Label(spareArea, "", 17, Gold, TextAlignmentOptions.TopLeft, new Vector2(16f, -10f), new Vector2(730f, 44f), true);
         spareText.textWrappingMode = TextWrappingModes.Normal;
         spareArea.gameObject.SetActive(false);
@@ -242,13 +248,21 @@ public class DeckBar : MonoBehaviour
         dragIcon.gameObject.SetActive(false);
     }
 
+    private static Image Kit(Image image, Vector2 at)
+    {
+        RectTransform r = image.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+        r.anchoredPosition = at;
+        return image;
+    }
+
     private Item AddItem(int index)
     {
         var item = new Item();
         RectTransform root = Rect("Item " + (index + 1), buildArea);
         root.anchorMin = root.anchorMax = new Vector2(0f, 1f);
         root.pivot = new Vector2(0f, 1f);
-        root.anchoredPosition = new Vector2(132f + (index % ItemsPerRow) * (ItemWidth + 6f), -32f - (index / ItemsPerRow) * (ItemHeight + 6f));
+        root.anchoredPosition = new Vector2(144f + (index % ItemsPerRow) * (ItemWidth + 6f), -32f - (index / ItemsPerRow) * (ItemHeight + 6f));
         root.sizeDelta = new Vector2(ItemWidth, ItemHeight);
         item.root = root.gameObject;
         item.outline = root.gameObject.AddComponent<Image>();
@@ -265,13 +279,17 @@ public class DeckBar : MonoBehaviour
         RectTransform icon = Rect("Icon", root);
         icon.anchorMin = icon.anchorMax = new Vector2(0f, 1f);
         icon.pivot = new Vector2(0f, 1f);
-        icon.anchoredPosition = new Vector2(10f, -10f);
+        icon.anchoredPosition = new Vector2(6f, -9f);
         icon.sizeDelta = new Vector2(30f, 30f);
         item.icon = icon.gameObject.AddComponent<Image>();
         item.icon.raycastTarget = false;
-        item.name = Label(root, "", 16, Bright, TextAlignmentOptions.TopLeft, new Vector2(48f, -7f), new Vector2(ItemWidth - 54f, 22f), true);
-        item.gem = HudArt.AddIcon(root, "gem", Gold, new Vector2(48f, -32f), 14f);
-        item.price = Label(root, "", 16, Gold, TextAlignmentOptions.TopLeft, new Vector2(66f, -28f), new Vector2(60f, 22f), true);
+        item.plain = HudArt.Rounded(8);
+        item.icon.sprite = item.plain;
+        item.icon.type = Image.Type.Simple;
+        item.name = Label(root, "", 16, Bright, TextAlignmentOptions.TopLeft, new Vector2(62f, -9f), new Vector2(ItemWidth - 66f, 22f), true);
+        item.gem = UiKit.Sprite("Icon_Ore") != null ? Kit(UiKit.Icon(root, "Ore", 18f), new Vector2(62f, -34f)) : HudArt.AddIcon(root, "gem", Gold, new Vector2(62f, -34f), 14f);
+        item.price = Label(root, "", 17, Gold, TextAlignmentOptions.TopLeft, new Vector2(84f, -32f), new Vector2(54f, 22f), true);
+        if (UiKit.Present) { UiKit.Dress(item.outline, "Card", Edge); item.fill.enabled = false; }
         item.note = Label(root, "", 11, Dim, TextAlignmentOptions.TopLeft, new Vector2(10f, -50f), new Vector2(ItemWidth - 16f, 18f), false);
         item.note.textWrappingMode = TextWrappingModes.Normal;
         Button button = root.gameObject.AddComponent<Button>();
@@ -313,6 +331,7 @@ public class DeckBar : MonoBehaviour
         slot.fill = inner.gameObject.AddComponent<Image>();
         slot.fill.color = CardColor;
         slot.fill.raycastTarget = false;
+        if (UiKit.Present) { UiKit.Dress(slot.outline, "Slot", Edge); slot.fill.enabled = false; }
 
         bool big = kind == DragCard.Kind.Bench;
         RectTransform icon = Rect("Icon", root);
@@ -460,9 +479,10 @@ public class DeckBar : MonoBehaviour
         movesLabel.gameObject.SetActive(moves);
         movesValue.gameObject.SetActive(moves);
         bool undo = playerBuilder.UndoOn && !moves;
-        undoButton.root.SetActive(undo);
-        redoButton.root.SetActive(undo);
-        if (undo) { Enable(undoButton, playerBuilder.CanUndo); Enable(redoButton, playerBuilder.CanRedo); }
+        // Hidden, not greyed, while there is nothing to take back or do again (the spec, 2026-12-11).
+        bool canUndo = undo && playerBuilder.CanUndo, canRedo = undo && playerBuilder.CanRedo;
+        if (undoButton.root.activeSelf != canUndo) undoButton.root.SetActive(canUndo);
+        if (redoButton.root.activeSelf != canRedo) redoButton.root.SetActive(canRedo);
         // In a build phase it plays the last wave again; while a wave runs it restarts it from
         // its build phase (2026-10-27).
         bool again = false; // the HUD's wave buttons restart and replay waves now (HudOverlay)
@@ -509,7 +529,7 @@ public class DeckBar : MonoBehaviour
             Slot slot = bench[i];
             TowerState tower = playerBuilder.Benched(i);
             bool inHand = playerBuilder.Tool == BuildTool.Deploy && playerBuilder.SelectedBench == i;
-            slot.outline.color = inHand ? Teal : tower != null && tower.Rarity > 1 ? TowerView.ColorOfLevel(tower.Rarity) : Edge;
+            Tint(slot.outline, inHand ? Teal : tower != null && tower.Rarity > 1 ? TowerView.ColorOfLevel(tower.Rarity) : Edge);
             slot.fill.color = inHand ? CardSelected : CardColor;
             slot.icon.enabled = tower != null;
             if (tower == null)
@@ -541,7 +561,7 @@ public class DeckBar : MonoBehaviour
             Slot slot = gear[i];
             int piece = i < pieces ? state.GearInventory[i] : TowerState.NoGear;
             bool inHand = playerBuilder.Tool == BuildTool.EquipGear && playerBuilder.SelectedInventory == i;
-            slot.outline.color = inHand ? Teal : Edge;
+            Tint(slot.outline, inHand ? Teal : Edge);
             slot.fill.color = inHand ? CardSelected : CardColor;
             slot.icon.enabled = piece != TowerState.NoGear;
             if (piece == TowerState.NoGear)
@@ -574,15 +594,26 @@ public class DeckBar : MonoBehaviour
         // tabs have no keys; they are clicked.
         for (int c = 0; c < categoryButtons.Count; c++)
         {
-            categoryButtons[c].outline.color = c == category ? Teal : Edge;
-            categoryButtons[c].label.color = c == category ? Bright : Dim;
+            bool on = c == category;
+            if (UiKit.Present)
+            {
+                Sprite tab = UiKit.Sprite(on ? "TabActive" : "Tab");
+                if (categoryButtons[c].outline.sprite != tab) categoryButtons[c].outline.sprite = tab;
+                categoryButtons[c].label.color = on ? UiKit.Ink : UiKit.Cream;
+                categoryIcons[c].color = on ? UiKit.Ink : UiKit.Cream;
+            }
+            else
+            {
+                categoryButtons[c].outline.color = on ? Teal : Edge;
+                categoryButtons[c].label.color = on ? Bright : Dim;
+            }
         }
 
         float ore = state.BuildBudget;
         int n = 0;
         switch (category)
         {
-            case 0:
+            case 1:
                 TowerDef[] roster = Host.Sim.TowerLibrary;
                 for (int i = 0; i < roster.Length && n < items.Count; i++)
                 {
@@ -595,12 +626,14 @@ public class DeckBar : MonoBehaviour
                          playerBuilder.Tool == BuildTool.Tower && playerBuilder.SelectedMenuTower == i, () => playerBuilder.SelectMenuTower(index));
                     items[n - 1].tip = TowerCard(def, unlocked);
                     items[n - 1].def = def;
+                    Picture(items[n - 1], UiKit.Portrait(def.Id));
                 }
                 break;
-            case 1:
+            case 2:
                 if (playerBuilder.HasDeposits)
                     Fill(items[n++], "Collector", config.CollectorPrice.ToString("0.#"), "on an ore deposit: +2 to +4 a wave  [C]",
                          PlayerBuilder.CollectorColor, true, ore >= config.CollectorPrice, playerBuilder.Tool == BuildTool.Collector, () => playerBuilder.SelectCollector());
+                if (playerBuilder.HasDeposits) Picture(items[n - 1], UiKit.Portrait("collector"));
                 // Power towers (the pylon): what they are for is the economy's outposts.
                 TowerDef[] all = Host.Sim.TowerLibrary;
                 for (int i = 0; i < all.Length && n < items.Count; i++)
@@ -613,15 +646,28 @@ public class DeckBar : MonoBehaviour
                          playerBuilder.Tool == BuildTool.Tower && playerBuilder.SelectedMenuTower == i, () => playerBuilder.SelectMenuTower(index));
                     items[n - 1].tip = TowerCard(def, open);
                     items[n - 1].def = def;
+                    Picture(items[n - 1], UiKit.Portrait(def.Id));
                 }
                 float research = Host.Sim.ResearchPrice;
                 Fill(items[n++], research < 0f ? "Researched" : "Research " + (state.ResearchLevel + 1), research < 0f ? "" : research.ToString("0.#"),
                      research < 0f ? "every tier is open" : "unlocks " + Unlocks(state.ResearchLevel + 1),
                      Teal, research >= 0f, research >= 0f && ore >= research, false, () => playerBuilder.Research());
+                Picture(items[n - 1], UiKit.Sprite("Icon_Research" + Mathf.Clamp(state.ResearchLevel + 1, 1, 3)));
                 Fill(items[n++], "Repair core", config.RepairPrice.ToString("0.#"), "+" + config.HealCardAmount + " HP  (" + state.CoreHp + " / " + config.CoreMaxHp + ")",
                      Teal, true, playerBuilder.CanRepair, false, () => playerBuilder.RepairCore());
+                Picture(items[n - 1], UiKit.Sprite("Icon_Repair"));
                 break;
-            case 2:
+            default:
+                if (playerBuilder.UpgradesOn)
+                {
+                    Fill(items[n++], "Upgrade  [U]", "", "choose a buff; rare, then epic", Teal, true, playerBuilder.IsBuildPhase, playerBuilder.Tool == BuildTool.Upgrade, () => playerBuilder.SelectUpgrade());
+                    Picture(items[n - 1], UiKit.Sprite("Icon_Upgrade"));
+                }
+                if (playerBuilder.TargetingOn)
+                {
+                    Fill(items[n++], "Target  [T]", "", "which enemy a tower shoots", Teal, true, true, playerBuilder.Tool == BuildTool.Target, () => playerBuilder.SelectTarget());
+                    Picture(items[n - 1], UiKit.Sprite("Icon_Target"));
+                }
                 GearDef[] gear = Host.Sim.GearLibrary;
                 bool room = System.Array.IndexOf(state.GearInventory, TowerState.NoGear) >= 0;
                 for (int g = 0; g < gear.Length && n < items.Count; g++)
@@ -635,7 +681,7 @@ public class DeckBar : MonoBehaviour
                                        + (unlocked ? "\n<color=#94a3b8>click: into the inventory, then drag it onto a tower</color>" : "\n<color=#f87171>needs research tier " + gear[g].Tier + "</color>");
                 }
                 break;
-            default:
+            case 0:
                 if (config.WallTiers)
                 {
                     // Three walls (2026-10-28): dearer is tougher to walk through and to chew.
@@ -647,17 +693,17 @@ public class DeckBar : MonoBehaviour
                     {
                         int tier = t;
                         Fill(items[n++], names[t], prices[t].ToString(), notes[t], colors[t], true, ore >= prices[t], playerBuilder.Tool == BuildTool.Wall && playerBuilder.WallTier == t, () => playerBuilder.SelectWall(tier));
+                        Picture(items[n - 1], UiKit.Portrait(t == 0 ? "wall" : t == 1 ? "stone" : "fort"));
                     }
                 }
                 else Fill(items[n++], "Wall  [Q]", playerBuilder.WallPrice > 0 ? playerBuilder.WallPrice.ToString() : "", "click or drag; towers stand on walls", playerBuilder.wallColor, true, true, playerBuilder.Tool == BuildTool.Wall, () => playerBuilder.SelectWall());
                 Fill(items[n++], "Sell  [X]", "", "half back; takes walls up", Teal, true, playerBuilder.MaySell, playerBuilder.Tool == BuildTool.Sell, () => playerBuilder.SelectSell());
+                Picture(items[n - 1], UiKit.Sprite("Icon_Sell"));
                 Fill(items[n++], "Move  [M]", "", "a tower to another wall or rock", Teal, true, playerBuilder.MayMoveTower, playerBuilder.Tool == BuildTool.MoveTower, () => playerBuilder.SelectMoveTower());
-                if (playerBuilder.UpgradesOn)
-                    Fill(items[n++], "Upgrade  [U]", "", "choose a buff; rare, then epic", Teal, true, playerBuilder.IsBuildPhase, playerBuilder.Tool == BuildTool.Upgrade, () => playerBuilder.SelectUpgrade());
-                if (playerBuilder.TargetingOn)
-                    Fill(items[n++], "Target  [T]", "", "which enemy a tower shoots", Teal, true, true, playerBuilder.Tool == BuildTool.Target, () => playerBuilder.SelectTarget());
+                Picture(items[n - 1], UiKit.Sprite("Icon_Move"));
                 break;
         }
+        for (int i = 0; i < n; i++) ApplyPicture(items[i]);
         for (int i = n; i < items.Count; i++) if (items[i].root.activeSelf) items[i].root.SetActive(false);
 
         // The button under the mouse explains itself, over the bar.
@@ -692,14 +738,45 @@ public class DeckBar : MonoBehaviour
         item.def = null;
         item.noteText = open ? note : "<color=#f87171>" + note + "</color>";
         item.icon.color = icon;
+        item.picture = null;   // Picture() may set it; ApplyPicture shows it after the switch
         if (item.gem.gameObject.activeSelf != (price.Length > 0)) item.gem.gameObject.SetActive(price.Length > 0);
-        item.gem.color = !open ? Dim : affordable ? Gold : new Color(0.97f, 0.44f, 0.44f, 1f);
-        item.price.color = !open ? Dim : affordable ? Gold : new Color(0.97f, 0.44f, 0.44f, 1f);
-        item.group.alpha = open ? 1f : 0.45f;
-        item.outline.color = selected ? Teal : Edge;
-        item.fill.color = selected ? CardSelected : CardColor;
+        if (UiKit.Present)
+        {
+            // Parchment cards: ink text, a dark amber price, red when it cannot be paid; a card
+            // that cannot be bought now is dimmed (the spec), a locked one more so.
+            Color priceColor = !open ? CardDim : affordable ? new Color(0.55f, 0.35f, 0.04f) : new Color(0.72f, 0.16f, 0.1f);
+            item.gem.color = open && affordable ? Color.white : new Color(1f, 1f, 1f, 0.5f);   // the ore nugget keeps its own gold
+            item.price.color = priceColor;
+            item.name.color = UiKit.Ink;
+            item.group.alpha = !open ? 0.45f : affordable ? 1f : 0.7f;
+            Sprite card = UiKit.Sprite(selected ? "CardActive" : "Card");
+            if (item.outline.sprite != card) item.outline.sprite = card;
+            if (item.fill.enabled) item.fill.enabled = false;
+        }
+        else
+        {
+            item.gem.color = !open ? Dim : affordable ? Gold : new Color(0.97f, 0.44f, 0.44f, 1f);
+            item.price.color = !open ? Dim : affordable ? Gold : new Color(0.97f, 0.44f, 0.44f, 1f);
+            item.group.alpha = open ? 1f : 0.45f;
+            item.outline.color = selected ? Teal : Edge;
+            item.fill.color = selected ? CardSelected : CardColor;
+        }
         item.onClick = onClick;
         item.tip = null;
+    }
+
+    // A card's picture: the model's portrait or the kit's icon, in place of the colour square.
+    private static readonly Color CardDim = new Color(0.45f, 0.38f, 0.3f, 1f);
+    private static void Picture(Item item, Sprite picture) { item.picture = picture; }
+
+    private static void ApplyPicture(Item item)
+    {
+        Sprite s = item.picture != null ? item.picture : item.plain;
+        if (item.icon.sprite != s) item.icon.sprite = s;
+        if (item.picture != null) item.icon.color = Color.white;
+        item.icon.preserveAspect = item.picture != null;
+        float size = item.picture != null ? 52f : 30f;
+        if (!Mathf.Approximately(item.icon.rectTransform.sizeDelta.x, size)) item.icon.rectTransform.sizeDelta = new Vector2(size, size);
     }
 
     // --- the card of a build button (2026-10-28, the student: hovering a button should show the
@@ -760,7 +837,7 @@ public class DeckBar : MonoBehaviour
 
     private void ShowCard(Item item)
     {
-        cardFace.color = item.color;
+        ShowFace(cardFace, item.picture, item.color, 26f);
         Set(cardName, item.title ?? "");
         bool priced = !string.IsNullOrEmpty(item.cost);
         if (cardGem.gameObject.activeSelf != priced) cardGem.gameObject.SetActive(priced);
@@ -891,7 +968,7 @@ public class DeckBar : MonoBehaviour
             if (!on) continue;
             GearDef def = Host.Sim.GearLibrary[state.GearOverflow[i]];
             bool inHand = playerBuilder.Tool == BuildTool.EquipGear && playerBuilder.SelectedOverflow == i;
-            spare[i].outline.color = inHand ? Teal : Edge;
+            Tint(spare[i].outline, inHand ? Teal : Edge);
             spare[i].icon.color = TowerView.ColorOfGear(state.GearOverflow[i]);
             Set(spare[i].name, Title(def.Id));
             Set(spare[i].line1, def.Label);
@@ -1030,10 +1107,34 @@ public class DeckBar : MonoBehaviour
         }
     }
 
+    // The face in a portrait box: the model's portrait filling the box, or the colour square.
+    private static void ShowFace(Image face, Sprite picture, Color color, float plainSize)
+    {
+        Image back = face.transform.parent.GetComponent<Image>();
+        float box = ((RectTransform)face.transform.parent).sizeDelta.x;
+        if (picture != null)
+        {
+            if (face.sprite != picture) face.sprite = picture;
+            face.color = Color.white;
+            face.preserveAspect = true;
+            face.rectTransform.sizeDelta = new Vector2(box + 10f, box + 10f);
+            if (back != null) back.enabled = false;
+        }
+        else
+        {
+            Sprite plain = HudArt.Rounded(8);   // always: a kit icon (Sell, Move...) must not stay on (review)
+            if (face.sprite != plain) face.sprite = plain;
+            face.color = color;
+            face.preserveAspect = false;
+            face.rectTransform.sizeDelta = new Vector2(plainSize, plainSize);
+            if (back != null) back.enabled = true;
+        }
+    }
+
     private void ShowHeader(string name, Color color, int rarity, string note)
     {
         Set(infoName, name);
-        portrait.color = color;
+        ShowFace(portrait, UiKit.Portrait(name.ToLowerInvariant()), color, 28f);
         Color level = TowerView.ColorOfLevel(Mathf.Max(1, rarity));
         for (int i = 0; i < 3; i++)
         {
@@ -1180,6 +1281,22 @@ public class DeckBar : MonoBehaviour
 
     // ------------------------------------------------------------------ small helpers
 
+    // The kit's panel darkened to leather: the inspect pane and the hover card carry many lines
+    // of light text with coloured tags written for a dark back, so they keep a dark back in the
+    // kit's frame rather than turning to parchment (ruling, 2026-12-11).
+    private static void Leather(Image image, Color fallback)
+    {
+        UiKit.Dress(image, "Panel", fallback);
+        if (UiKit.Present) image.color = new Color(0.36f, 0.29f, 0.23f, 0.98f);
+    }
+
+    // An outline tinted for state: on the kit's sprites a light tint, never a flat colour.
+    private static void Tint(Image outline, Color color)
+    {
+        if (!UiKit.Present) { outline.color = color; return; }
+        outline.color = color == Edge ? Color.white : Color.Lerp(Color.white, color, 0.6f);
+    }
+
     private Action Button(Transform parent, string text, Vector2 at, float buttonWidth, UnityEngine.Events.UnityAction onClick)
     {
         var action = new Action();
@@ -1192,6 +1309,7 @@ public class DeckBar : MonoBehaviour
         action.outline = root.gameObject.AddComponent<Image>();
         action.outline.color = Teal;
         action.group = root.gameObject.AddComponent<CanvasGroup>();
+        bool kit = UiKit.Present;
         RectTransform inner = Rect("Fill", root);
         inner.anchorMin = Vector2.zero;
         inner.anchorMax = Vector2.one;
@@ -1200,7 +1318,8 @@ public class DeckBar : MonoBehaviour
         Image fill = inner.gameObject.AddComponent<Image>();
         fill.color = CardColor;
         fill.raycastTarget = false;
-        action.label = Label(root, text, 15, Gold, TextAlignmentOptions.Center, Vector2.zero, new Vector2(buttonWidth, 34f), true);
+        if (kit) { UiKit.Dress(action.outline, parent == buildArea ? "Tab" : "Button_Stone_Normal", Teal); fill.enabled = false; }
+        action.label = Label(root, text, 15, kit ? UiKit.Ink : Gold, TextAlignmentOptions.Center, Vector2.zero, new Vector2(buttonWidth, 34f), true);
         action.label.rectTransform.anchorMin = Vector2.zero;
         action.label.rectTransform.anchorMax = Vector2.one;
         action.label.rectTransform.offsetMin = action.label.rectTransform.offsetMax = Vector2.zero;
@@ -1213,7 +1332,12 @@ public class DeckBar : MonoBehaviour
     private static void Enable(Action action, bool on)
     {
         action.group.alpha = on ? 1f : 0.4f;
-        action.outline.color = on ? Teal : Edge;
+        if (UiKit.Present)
+        {
+            Sprite s = UiKit.Sprite(on ? "Button_Stone_Normal" : "Button_Stone_Disabled");
+            if (action.outline.sprite != s) action.outline.sprite = s;
+        }
+        else action.outline.color = on ? Teal : Edge;
     }
 
     private static string Title(string id)
@@ -1247,6 +1371,7 @@ public class DeckBar : MonoBehaviour
         label.color = color;
         label.alignment = align;
         label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        UiKit.UseFont(label, bold && size >= 20f);   // the kit's fonts: Cinzel for headings and big numbers
         label.textWrappingMode = TextWrappingModes.NoWrap;
         // A text too long for its box shrinks to fit, and past that is cut with dots; it never runs over its neighbour.
         label.enableAutoSizing = true;

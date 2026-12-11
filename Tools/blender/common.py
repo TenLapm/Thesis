@@ -43,13 +43,13 @@ PALETTE = {
     "shard": "#1AE6CC",
     "flak": "#FF59B3",
     "pylon": "#8CFF40",
-    # shared materials of the dusk world
-    "stone_top": "#7B8091",
-    "stone_face": "#5D6170",
-    "stone_shadow": "#474A57",
-    "rock_top": "#4B5470",
-    "rock_face": "#3A4159",
-    "rock_shadow": "#2C3247",
+    # shared materials of the daytime world (day since 2026-12-11; the dusk values are in git)
+    "stone_top": "#B9B4AA",
+    "stone_face": "#9A958C",
+    "stone_shadow": "#7D7870",
+    "rock_top": "#8C8378",
+    "rock_face": "#736B62",
+    "rock_shadow": "#5C554E",
     "timber_light": "#6E4D33",
     "timber_dark": "#5A3F2A",
     "iron": "#2D3038",
@@ -63,7 +63,7 @@ PALETTE = {
     "level2": "#66B3FF",
     "level3": "#D980FF",
     "ring": "#FFFFFF",      # the level ring is white in Blender; the game tints it
-    "ground": "#1C2333",    # the board the models are seen on
+    "ground": "#7FA05A",    # the board the models are seen on (meadow, day)
 }
 
 
@@ -523,8 +523,8 @@ def _half_turn(objs):
 # ---------------------------------------------------------------- render checks
 
 def _world():
-    """Dusk: the camera sees the ground colour, the models get a little cool ambient light."""
-    world = bpy.data.worlds.get("Dusk") or bpy.data.worlds.new("Dusk")
+    """Day: the camera sees the ground colour, the models get a soft sky-blue ambient light."""
+    world = bpy.data.worlds.get("Day") or bpy.data.worlds.new("Day")
     world.use_nodes = True
     nt = world.node_tree
     nt.nodes.clear()
@@ -532,8 +532,8 @@ def _world():
     path = nt.nodes.new("ShaderNodeLightPath")
     mix = nt.nodes.new("ShaderNodeMixShader")
     amb = nt.nodes.new("ShaderNodeBackground")
-    amb.inputs["Color"].default_value = hex_to_linear("#5A6A90")
-    amb.inputs["Strength"].default_value = 0.35
+    amb.inputs["Color"].default_value = hex_to_linear("#A9C8E8")
+    amb.inputs["Strength"].default_value = 0.6
     bg = nt.nodes.new("ShaderNodeBackground")
     bg.inputs["Color"].default_value = hex_to_linear("ground")
     bg.inputs["Strength"].default_value = 1.0
@@ -546,8 +546,8 @@ def _world():
 
 def _lights():
     key = bpy.data.lights.new("Key", "SUN")
-    key.energy = 2.6
-    key.color = hex_to_linear("#C8D4FF")[:3]
+    key.energy = 3.6
+    key.color = hex_to_linear("#FFF1D6")[:3]
     key.angle = math.radians(8)
     ko = bpy.data.objects.new("RC_Key", key)
     # from the upper left as the camera sees it: the camera looks toward -Y, so its left is +X.
@@ -555,8 +555,8 @@ def _lights():
     # face the camera sees in shadow.
     ko.rotation_euler = (math.radians(45), 0.0, math.radians(135))
     fill = bpy.data.lights.new("Fill", "SUN")
-    fill.energy = 0.7
-    fill.color = hex_to_linear("#9FB0E0")[:3]
+    fill.energy = 0.6
+    fill.color = hex_to_linear("#C9D8F0")[:3]
     fo = bpy.data.objects.new("RC_Fill", fill)
     fo.rotation_euler = (math.radians(60), 0.0, math.radians(-45))
     for o in (ko, fo):
@@ -639,7 +639,7 @@ def render_lineup(tower_ids, path_name="set_lineup", yaw=None):
     _world()
     _lights()
     m_wall = mat_flat("rc_wall", "rock_face")
-    m_tile = mat_flat("rc_tile", "#232B3E")
+    m_tile = mat_flat("rc_tile", "ground")
     for i in range(n):
         x = (n - 1 - 2 * i) * TILE / 2.0
         box("RC_Wall", m_wall, (TILE * 0.96, TILE * 0.96, 0.4), (x, 0, 0.2 - 0.001))
@@ -669,7 +669,7 @@ def render_checks(tower_id, root, turret_yaw_deg=-35.0, height=2.0):
     # 1. game view: a 5 x 5-tile patch, about 96 px a tile, the tower on a wall tile
     wall_h = 0.4
     m_wall = mat_flat("rc_wall", "rock_face")
-    m_tile = mat_flat("rc_tile", "#232B3E")
+    m_tile = mat_flat("rc_tile", "ground")
     wall = box("RC_Wall", m_wall, (TILE * 0.96, TILE * 0.96, wall_h), (0, 0, wall_h / 2 - 0.001))
     helpers.append(wall)
     for ix in range(-2, 3):

@@ -3157,3 +3157,68 @@ pressure and novelty depend on the strategy. A test pins the choice
 (`TheStudyDirectorLearnsFromTheBinaryReward`). With this, both decisions left for the supervisor
 before the pilot are made.
 
+
+## 2026-12-11 — Daylight, the tiled ground and the war-table interface
+
+The student found the dusk board hard to read and the interface "too simple and messy, like a
+program", and asked for daylight, visible tiles, ground zones that follow the map, lights on the
+glowing pieces, and a new interface ("you're free to design", "as good as it can get"). The design
+is `Docs/superpowers/specs/2026-12-11-daylight-ground-ui-design.md`, the plan
+`Docs/superpowers/plans/2026-12-11-daylight-ground-ui.md`. View work only: no rule moved and
+nothing in `Assets/Thesis` changed; the Unity suite (919, 917 passed, 2 skipped), the headless suite
+(908) and a pinned replay all pass as before.
+
+**Daylight.** The palette of the Blender scripts went from dusk to day and every model was
+exported again. `Thesis/Art/Apply Daylight` sets the three game scenes alike: a warm sun
+(`#FFF1D6`, 1.3), a three-colour ambient light, a pale haze behind the board, softer bloom
+(0.3, threshold 1.1) and neutral tone mapping.
+
+**The tiled ground.** Each tile is a slab of its own with a small gap, so the grid reads without
+lines. Which slab a tile gets is a zone (`Thesis.View.GroundZones`, its own small assembly with
+nine tests): a road on the edge ring, scorched earth at this wave's entries, a quarry round each
+deposit (veins glow on the richest), scree beside rocks, a paved yard round the core, and fields
+(meadow, dry grass, dirt) from value noise on the seed. Like the rocks, it uses its own hash and
+never the simulation's random numbers. `GroundView` merges the slabs into one mesh per material
+in 12 × 12 blocks, redoes only the blocks whose zone changed (the core moved, the entries
+changed), and lays grass, trees and rocks beyond the board so the edge of the world never shows.
+The first cut had too much scree and dry grass; the tests were tightened first and the rule after.
+
+**Lights and markers.** The magic towers, the pylon, the keep, the ore and the entry gates carry
+point lights (`BoardLights`); a tower without power dims to a tenth and shows its red ring, a
+powered one a lime ring. A dry deposit's light goes out. Each entry is a stone gate with two fire
+bowls, and the route lines are ribbons with chevrons flowing toward the core. On a late board
+(44 towers, 73 lights) the lights cost about 1 ms a frame.
+
+**The interface: "the war table".** Every frame, button, bar, icon and the build bar's portraits
+are small models rendered in Blender (`Tools/blender/ui`) into `Assets/Resources/UI` and
+nine-sliced on import. `UiKit` makes the HUD's pieces from them and falls back to the old shapes
+drawn in code when a sprite is missing. The layout:
+- top left the keep plaque (the core's health, the wave and its progress);
+- top right the resource plank (ore and income, power, research tier), the next wave's enemies on
+  a parchment scroll under it, the damage panel under that (Tab, as before), and a legend button
+  that opens the route key;
+- the build bar at the bottom: tabs WALLS, TOWERS, ECONOMY, UPGRADES (walls first, as a tower
+  needs one; the upgrade and target tools moved in with the gear), cards with each model's
+  portrait and price, dimmed when it cannot be paid;
+- the inspect pane bottom left with the selected thing's portrait;
+- bottom right Start wave as the one gold button, the speeds above it, pause only during a wave.
+
+The right panel is gone; its tools were already in the bar, and its route key is now the note
+behind the legend button. What a phase cannot use is hidden (pause, undo and redo); tool cards
+that cannot be used right now stay dimmed so the bar does not jump. The panels full of small light
+text (the inspect pane, the hover card, the damage panel) keep a dark back in the kit's wooden
+frame rather than parchment, so their coloured notes stay readable. The study's start screen and
+the end of the practice run use the same kit; the F9 overlay keeps its plain look.
+
+Checked by clicking every action of the HUD through the Unity MCP: confirm the core, the four tabs,
+the wall tiers, sell, move, undo, each tower, collector, research, repair, upgrade, target, gear,
+the legend, the inspect pane's AIM and upgrade, the speeds, start, pause and restart, and the start
+screen through to a practice session. Pictures at 1366 × 768, 1920 × 1080, 2560 × 1440 and
+2560 × 1080 show nothing overlapping (`Tools/blender/renders/ui_*`); at 21:9 the grass sheet had
+to reach further (80 tiles).
+
+**Fonts.** With the student's yes, Cinzel (headings and big numbers) and Nunito (everything else)
+came from Google Fonts under the SIL Open Font License, each with its licence text, into
+`Assets/Resources/UI/Fonts`; every HUD label goes through `UiKit.UseFont`.
+
+**Open:** dragging a card off the bar and the hover card were not checked with a real mouse.

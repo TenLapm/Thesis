@@ -1,5 +1,9 @@
 # Environment art: design
 
+> **2026-12-11: day, not dusk** (the student: the board was too dark, and too little glows for
+> dusk to work). The shared stone and rock colours are now warm daytime ones, the tower colours
+> are unchanged. See `2026-12-11-daylight-ground-ui-design.md`.
+
 Date: 2026-12-10. Follows `2026-12-10-tower-art-direction-design.md`, whose look (medieval with
 magic, dusk, stylized low-poly, flat colours, made by scripts in `Tools/blender`) carries over
 unchanged. The rules for a modelling session stay in `.claude/skills/tower-art/SKILL.md`.

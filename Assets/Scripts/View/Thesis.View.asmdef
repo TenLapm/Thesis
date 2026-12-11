@@ -1,0 +1,17 @@
+{
+    "name": "Thesis.View",
+    "rootNamespace": "Thesis.View",
+    "references": [
+        "Thesis.Core",
+        "Thesis.Sim"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

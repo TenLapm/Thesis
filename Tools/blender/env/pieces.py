@@ -51,12 +51,12 @@ def under(root, *objs):
 def env_materials():
     m = materials()
     m.update({
-        "fort_top": mat_flat("fort_top", "#4A5165"),
-        "fort_face": mat_flat("fort_face", "#363C4C"),
-        "fort_mortar": mat_flat("fort_mortar", "#262B37"),
-        "mortar": mat_flat("mortar", "#3A3D48"),
-        "earth": mat_flat("earth", "#4E4134"),
-        "shaft": mat_flat("shaft", "#07080B"),
+        "fort_top": mat_flat("fort_top", "#8F887C"),
+        "fort_face": mat_flat("fort_face", "#746E64"),
+        "fort_mortar": mat_flat("fort_mortar", "#55504A"),
+        "mortar": mat_flat("mortar", "#6E6962"),
+        "earth": mat_flat("earth", "#7A5E44"),
+        "shaft": mat_flat("shaft", "#1E1813"),
         "keep_banner": mat_flat("keep_banner", "#2E4B8C"),
         "glow_ore": mat_glow("ore", "gold", strength=1.2),
         "glow_heart": mat_glow("heart", "#FFD86A", strength=2.2),
@@ -328,3 +328,29 @@ def keep():
     heart = crystal("Glow_Heart", [m["glow_heart"]], 0.27, 0.4, h_bottom=0.34, sides=6)
     heart.data.transform(Matrix.Translation((0.0, 0.0, 2.48)))
     return under(root, body, heart)
+
+
+# ---------------------------------------------------------------- the entry gate
+
+def gate():
+    """This wave's entry (2026-12-11): two stone posts, one each side of the way in, each with an
+    iron fire bowl (Glow_Fire) on top. The posts stand at +-X, so the way through runs along Y; the
+    game turns it to face across the board's edge. Kept low (1.25) so it never hides the route."""
+    m = env_materials()
+    root = piece_root("Gate")
+    fire = mat_glow("gate_fire", "lava", strength=2.4)
+    parts, flames = [], []
+    for sx in (-1, 1):
+        x = sx * 0.82
+        parts.append(bevel(box("Foot", m["stone_top"], (0.4, 0.4, 0.12), (x, 0.0, 0.06)), width=0.02))
+        parts.append(bevel(frustum("Post", [m["stone_face"]], 0.16, 0.12, 0.12, 0.98, sides=4, start_deg=45), width=0.015))
+        parts[-1].data.transform(Matrix.Translation((x, 0.0, 0.0)))
+        parts.append(lathe("Bowl", [(0.0, 0.98), (0.1, 0.98), (0.2, 1.1), (0.18, 1.12), (0.0, 1.06)],
+                           [m["iron"]], segments=8))
+        parts[-1].data.transform(Matrix.Translation((x, 0.0, 0.0)))
+        for k, h in enumerate((0.22, 0.15, 0.13)):
+            f = crystal("Flame", [fire], 0.09 - k * 0.015, h, sides=4, start_deg=45 * k)
+            a = k * 2.1
+            f.data.transform(Matrix.Translation((x + 0.05 * math.cos(a) * min(k, 1), 0.05 * math.sin(a) * min(k, 1), 1.06)))
+            flames.append(f)
+    return under(root, join("Gate", parts), join("Glow_Fire", flames))

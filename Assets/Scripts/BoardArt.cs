@@ -107,5 +107,7 @@ public static class BoardArt
         keep.transform.rotation = Quaternion.identity;
         MeshRenderer sphere = core.GetComponent<MeshRenderer>();
         if (sphere != null) sphere.enabled = false;
+        // The heart lights the yard round the keep (BoardLights, 2026-12-11).
+        BoardLights.Point(keep.transform, BoardLights.Keep, 2f, 8f, cell * 1.3f);
     }
 }

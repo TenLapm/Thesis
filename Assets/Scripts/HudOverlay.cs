@@ -60,75 +60,122 @@ public class HudOverlay : MonoBehaviour
         speed = FindFirstObjectByType<GameSpeedController>();
         waves = FindFirstObjectByType<WaveSpawner>();
         canvasRect = GetComponent<RectTransform>();
-        if (shop != null) { shop.hudHeader = true; HudArt.Skin(shop.PanelRect, 12); }
+        if (shop != null) shop.hudHeader = true;
         Build();
     }
 
+    // The layout of the war table (2026-12-11, Docs/superpowers/specs/2026-12-11-daylight-ground-ui-design.md
+    // §5): the keep plaque top left, the resource plank top right with the next wave's scroll
+    // under it, Start wave as the one gold button bottom right with the speeds above it. The
+    // frames come from UiKit; without the kit's sprites they fall back to the old rounded panels.
+    private const float HpBar = 262f, WaveBar = 176f;
+    private Image legendButton;
+
     private void Build()
     {
-        // Top left: the core and the wave.
-        RectTransform status = Rect("Status", transform, new Vector2(0f, 1f), new Vector2(24f, -18f), new Vector2(420f, 80f));
-        HudArt.AddIcon(status, "heart", Red, new Vector2(0f, 0f), 30f);
-        Bar(status, new Vector2(42f, -9f), new Vector2(280f, 14f), Red, out hpFill);
-        hpText = Label(status, "", 22, Bright, TextAlignmentOptions.Left, new Vector2(334f, -2f), new Vector2(90f, 28f), true);
-        waveTitle = Label(status, "", 24, Gold, TextAlignmentOptions.Left, new Vector2(0f, -40f), new Vector2(130f, 30f), true);
-        Bar(status, new Vector2(134f, -52f), new Vector2(188f, 8f), Gold, out waveFill);
-        waveNote = Label(status, "", 16, Dim, TextAlignmentOptions.Left, new Vector2(334f, -44f), new Vector2(110f, 24f), false);
+        // Top left: the keep plaque, the core and the wave.
+        RectTransform status = Rect("Status", transform, new Vector2(0f, 1f), new Vector2(14f, -12f), new Vector2(450f, 96f));
+        UiKit.Frame(status, "Plaque", Panel).raycastTarget = false;
+        Place(UiKit.Icon(status, "Heart", 30f), new Vector2(22f, -14f));
+        Bar(status, new Vector2(62f, -18f), new Vector2(HpBar, 22f), "BarFill_Core", Red, out hpFill);
+        hpText = Label(status, "", 22, UiKit.Ink, TextAlignmentOptions.Left, new Vector2(340f, -14f), new Vector2(96f, 30f), true);
+        waveTitle = Label(status, "", 22, UiKit.Ink, TextAlignmentOptions.Left, new Vector2(24f, -54f), new Vector2(130f, 30f), true);
+        Bar(status, new Vector2(148f, -60f), new Vector2(WaveBar, 18f), "BarFill_Wave", Gold, out waveFill);
+        waveNote = Label(status, "", 16, InkSoft, TextAlignmentOptions.Left, new Vector2(340f, -56f), new Vector2(100f, 26f), false);
 
-        // Top centre: the director's line, or what to do next.
+        // Top centre: the director's line (off since 2026-11-24; kept for the overlay switch).
         banner = Rect("Banner", transform, new Vector2(0.5f, 1f), new Vector2(-330f, -18f), new Vector2(660f, 46f));
-        Card(banner, new Color(0.1f, 0.078f, 0.031f, 0.95f), new Color(0.63f, 0.38f, 0.03f, 1f));
-        HudArt.AddIcon(banner, "flag", Amber, new Vector2(16f, -11f), 24f);
-        bannerText = Label(banner, "", 19, new Color(0.99f, 0.9f, 0.54f, 1f), TextAlignmentOptions.Left, new Vector2(50f, -9f), new Vector2(596f, 28f), false);
+        UiKit.Frame(banner, "Tooltip", Panel).raycastTarget = false;
+        bannerText = Label(banner, "", 19, UiKit.Ink, TextAlignmentOptions.Left, new Vector2(24f, -9f), new Vector2(596f, 28f), false);
         bannerText.textWrappingMode = TextWrappingModes.Normal; // a long line wraps (FitBanner)
 
-        // Top right, over the base panel: ore, power, research.
-        RectTransform ore = Badge("Ore", new Vector2(-270f, -112f), new Vector2(170f, 46f));
-        HudArt.AddIcon(ore, "gem", Gold, new Vector2(12f, -10f), 26f);
-        oreText = Label(ore, "", 28, Gold, TextAlignmentOptions.Left, new Vector2(46f, -6f), new Vector2(70f, 34f), true);
-        incomeText = Label(ore, "", 16, new Color(0.53f, 0.94f, 0.67f, 1f), TextAlignmentOptions.Left, new Vector2(112f, -13f), new Vector2(56f, 22f), false);
-        powerBadge = Badge("Power", new Vector2(-146f, -112f), new Vector2(116f, 46f));
-        HudArt.AddIcon(powerBadge, "bolt", new Color(0.99f, 0.88f, 0.28f, 1f), new Vector2(12f, -11f), 24f);
-        powerText = Label(powerBadge, "", 24, Bright, TextAlignmentOptions.Left, new Vector2(42f, -8f), new Vector2(70f, 30f), true);
-        RectTransform research = Badge("Research", new Vector2(-28f, -112f), new Vector2(110f, 46f), true);
-        HudArt.AddIcon(research, "flask", Teal, new Vector2(12f, -11f), 24f);
-        researchText = Label(research, "", 20, Bright, TextAlignmentOptions.Left, new Vector2(42f, -10f), new Vector2(64f, 26f), true);
+        // Top right: the resource plank, ore, power, research; the legend button beside it.
+        RectTransform plank = Rect("Plank", transform, new Vector2(1f, 1f), new Vector2(-14f, -12f), new Vector2(PlankWidth, 62f));
+        plank.pivot = new Vector2(1f, 1f);
+        plank.anchoredPosition = new Vector2(-14f, -12f);
+        UiKit.Frame(plank, "Badge", Ink).raycastTarget = false;
+        Place(UiKit.Icon(plank, "Ore", 34f), new Vector2(20f, -14f));
+        oreText = Label(plank, "", 28, UiKit.GoldText, TextAlignmentOptions.Left, new Vector2(58f, -14f), new Vector2(70f, 34f), true);
+        incomeText = Label(plank, "", 16, new Color(0.6f, 0.95f, 0.55f, 1f), TextAlignmentOptions.Left, new Vector2(124f, -21f), new Vector2(52f, 22f), true);
+        powerBadge = Rect("Power", plank, new Vector2(0f, 1f), new Vector2(180f, 0f), new Vector2(120f, 62f));
+        Place(UiKit.Icon(powerBadge, "Power", 30f), new Vector2(4f, -16f));
+        powerText = Label(powerBadge, "", 24, UiKit.Cream, TextAlignmentOptions.Left, new Vector2(38f, -15f), new Vector2(80f, 32f), true);
+        researchIcon = UiKit.Icon(plank, "Research1", 32f);
+        Place(researchIcon, new Vector2(300f, -15f));
+        researchText = Label(plank, "", 20, UiKit.Cream, TextAlignmentOptions.Left, new Vector2(338f, -17f), new Vector2(60f, 28f), true);
+        Button legend = UiKit.Button(transform, "Stone", "", () => { if (shop != null) shop.legendOpen = !shop.legendOpen; });
+        RectTransform lr = (RectTransform)legend.transform;
+        lr.anchorMin = lr.anchorMax = lr.pivot = new Vector2(1f, 1f);
+        lr.anchoredPosition = new Vector2(-14f - PlankWidth - 8f, -18f);
+        lr.sizeDelta = new Vector2(50f, 50f);
+        Place(UiKit.Icon(legend.transform, "Legend", 30f), new Vector2(10f, -10f));
+        legendButton = (Image)legend.targetGraphic;
 
-        // Under the base panel: the enemies of the wave.
-        chipsCard = Rect("WaveChips", transform, new Vector2(1f, 1f), new Vector2(-444f, -300f), new Vector2(430f, 84f));
-        Card(chipsCard, Panel, Edge);
-        chipsTitle = Label(chipsCard, "", 15, Dim, TextAlignmentOptions.Left, new Vector2(14f, -8f), new Vector2(400f, 22f), true);
+        // Under the plank: the enemies of the wave, on a parchment scroll.
+        chipsCard = Rect("WaveChips", transform, new Vector2(1f, 1f), new Vector2(-14f - PlankWidth, -ChipsTop), new Vector2(PlankWidth, 92f));
+        UiKit.Frame(chipsCard, "Tooltip", Panel).raycastTarget = false;
+        chipsTitle = Label(chipsCard, "", 15, InkSoft, TextAlignmentOptions.Left, new Vector2(18f, -10f), new Vector2(380f, 22f), true);
         for (int i = 0; i < 5; i++)
         {
-            RectTransform chip = Rect("Chip", chipsCard, new Vector2(0f, 1f), new Vector2(14f + i * 82f, -36f), new Vector2(78f, 38f));
+            RectTransform chip = Rect("Chip", chipsCard, new Vector2(0f, 1f), new Vector2(16f + i * 78f, -36f), new Vector2(74f, 42f));
             Image back = chip.gameObject.AddComponent<Image>();
-            back.sprite = HudArt.Rounded(8);
-            back.type = Image.Type.Sliced;
-            back.color = Ink;
-            Image swatch = Square(chip, new Vector2(8f, -12f), 14f);
-            TextMeshProUGUI label = Label(chip, "", 15, Bright, TextAlignmentOptions.Left, new Vector2(28f, -2f), new Vector2(50f, 34f), true);
+            UiKit.Dress(back, "Slot", Ink);
+            back.raycastTarget = false;
+            Image swatch = Square(chip, new Vector2(9f, -14f), 14f);
+            TextMeshProUGUI label = Label(chip, "", 15, UiKit.Cream, TextAlignmentOptions.Left, new Vector2(28f, -4f), new Vector2(46f, 34f), true);
             label.lineSpacing = -30f;
             chips.Add((chip.gameObject, swatch, label));
         }
 
-        // Bottom right: pause, speed, the wave.
-        RectTransform controls = Rect("Controls", transform, new Vector2(1f, 0f), new Vector2(-444f, 196f), new Vector2(430f, 186f));
-        RectTransform pause = Button(controls, new Vector2(0f, 0f), new Vector2(64f, 48f), () => { if (speed != null) speed.TogglePause(); }, out pauseOutline);
-        pauseIcon = HudArt.AddIcon(pause, "pause", Bright, new Vector2(20f, -12f), 24f);
+        // Bottom right: the speeds and pause above, Start wave below, the wave again on top.
+        RectTransform controls = Rect("Controls", transform, new Vector2(1f, 0f), new Vector2(-14f - ControlsWidth, 14f + 64f + 8f + 52f + 8f + 50f), new Vector2(ControlsWidth, 180f));
+        RectTransform again = KitButton(controls, "Stone", new Vector2(0f, 0f), new Vector2(ControlsWidth, 50f), () => { if (host != null) host.RetryWave(); }, out againOutline);
+        againLabel = again.GetComponentInChildren<TextMeshProUGUI>();
+        againLabel.fontSize = 17f;
+        againRoot = again.gameObject;
+        RectTransform pause = KitButton(controls, "Stone", new Vector2(0f, -58f), new Vector2(64f, 52f), () => { if (speed != null) speed.TogglePause(); }, out pauseOutline);
+        pauseIcon = UiKit.Icon(pause, "Pause", 30f);
+        pauseIcon.color = new Color(0.3f, 0.24f, 0.18f, 1f);   // the pale icon darkened to ink, to read on stone
+        Place(pauseIcon, new Vector2(17f, -11f));
+        pauseRoot = pause.gameObject;
         for (int i = 0; i < 3; i++)
         {
             int index = i;
-            RectTransform b = Button(controls, new Vector2(72f + i * 120f, 0f), new Vector2(112f, 48f), () => { if (speed != null) speed.SetSpeedIndex(index); }, out Image outline);
+            RectTransform b = KitButton(controls, "Stone", new Vector2(72f + i * 78f, -58f), new Vector2(72f, 52f), () => { if (speed != null) speed.SetSpeedIndex(index); }, out Image outline);
             string tag = speed != null && i < speed.speedLevels.Length ? Mathf.RoundToInt(speed.speedLevels[i]) + "×" : (i + 1) + "×";
-            speedButtons.Add((outline, Label(b, tag, 22, Bright, TextAlignmentOptions.Center, new Vector2(0f, -9f), new Vector2(112f, 30f), true)));
+            TextMeshProUGUI l = b.GetComponentInChildren<TextMeshProUGUI>();
+            l.text = tag;   // the pale chevron icons were lost on the stone: the number says it
+            l.fontSize = 22f;
+            speedButtons.Add((outline, l));
         }
-        RectTransform main = Button(controls, new Vector2(0f, -58f), new Vector2(430f, 56f), MainPressed, out mainOutline);
-        mainIcon = HudArt.AddIcon(main, "play", Gold, new Vector2(112f, -15f), 26f);
-        mainLabel = Label(main, "", 22, Gold, TextAlignmentOptions.Left, new Vector2(150f, -13f), new Vector2(270f, 30f), true);
-        RectTransform again = Button(controls, new Vector2(0f, -124f), new Vector2(430f, 44f), () => { if (host != null) host.RetryWave(); }, out againOutline);
-        HudArt.AddIcon(again, "restart", Amber, new Vector2(112f, -11f), 22f);
-        againLabel = Label(again, "", 17, Amber, TextAlignmentOptions.Left, new Vector2(146f, -10f), new Vector2(270f, 26f), true);
-        againRoot = again.gameObject;
+        RectTransform main = KitButton(controls, "Gold", new Vector2(0f, -118f), new Vector2(ControlsWidth, 64f), MainPressed, out mainOutline);
+        mainLabel = main.GetComponentInChildren<TextMeshProUGUI>();
+        mainLabel.fontSize = 22f;
+        mainIcon = null;
+    }
+
+    private const float PlankWidth = 430f, ControlsWidth = 306f, ChipsTop = 82f;   // as wide as the damage panel, one column
+    private static readonly Color InkSoft = new Color(0.38f, 0.3f, 0.22f, 1f);
+    private Image researchIcon;
+    private GameObject pauseRoot;
+
+    // A kit button placed top-left at `at` in `parent`, its Image returned as `outline`.
+    private static RectTransform KitButton(Transform parent, string kind, Vector2 at, Vector2 size, System.Action onClick, out Image outline)
+    {
+        Button button = UiKit.Button(parent, kind, "", onClick);
+        var r = (RectTransform)button.transform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+        r.anchoredPosition = at;
+        r.sizeDelta = size;
+        outline = (Image)button.targetGraphic;
+        return r;
+    }
+
+    private static void Place(Image image, Vector2 at)
+    {
+        RectTransform r = image.rectTransform;
+        r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f);
+        r.anchoredPosition = at;
     }
 
     private void MainPressed()
@@ -147,13 +194,13 @@ public class HudOverlay : MonoBehaviour
 
         // The core and the wave.
         float hp = Mathf.Clamp01(s.CoreHp / (float)Mathf.Max(1, c.CoreMaxHp));
-        hpFill.rectTransform.sizeDelta = new Vector2(280f * hp, 14f);
+        SetFill(hpFill, hp);
         Set(hpText, Mathf.Max(0, s.CoreHp) + "/" + c.CoreMaxHp);
         bool build = builder.IsBuildPhase;
         if (build)
         {
             Set(waveTitle, "WAVE " + (s.WaveIndex + 1));
-            waveFill.rectTransform.sizeDelta = new Vector2(0f, 8f);
+            SetFill(waveFill, 0f);
             Set(waveNote, "build");
         }
         else
@@ -161,7 +208,7 @@ public class HudOverlay : MonoBehaviour
             int total = s.CurrentPlan != null ? s.CurrentPlan.TotalAgents() : 0;
             int done = s.CurrentOutcome != null ? s.CurrentOutcome.Killed + s.CurrentOutcome.Leaked + s.CurrentOutcome.Removed : 0;
             Set(waveTitle, "WAVE " + s.WaveIndex);
-            waveFill.rectTransform.sizeDelta = new Vector2(188f * (total > 0 ? Mathf.Clamp01(done / (float)total) : 0f), 8f);
+            SetFill(waveFill, total > 0 ? Mathf.Clamp01(done / (float)total) : 0f);
             Set(waveNote, Mathf.Max(0, total - done) + " left");
         }
 
@@ -183,14 +230,15 @@ public class HudOverlay : MonoBehaviour
         if (builder.PowerRule)
         {
             builder.PowerCount(out int powered, out int standing);
-            Set(powerText, powered + "<color=#94a3b8>/" + standing + "</color>");
+            Set(powerText, powered + "<size=70%><color=#d8c9a8>/" + standing + "</color></size>");
         }
-        Set(researchText, "T" + s.ResearchLevel + "<color=#94a3b8>/3</color>");
+        Set(researchText, Roman(s.ResearchLevel));
+        Sprite tier = UiKit.Sprite("Icon_Research" + Mathf.Clamp(s.ResearchLevel, 1, 3));
+        if (tier != null && researchIcon.sprite != tier) researchIcon.sprite = tier;
 
-        // The wave's enemies, by type.
-        float chipsTop = 300f;
-        if (shop != null && shop.PanelRect != null && canvasRect != null) chipsTop = canvasRect.rect.height - shop.PanelRect.offsetMin.y + 12f;
-        chipsCard.anchoredPosition = new Vector2(-444f, -chipsTop);
+        // The wave's enemies, by type, on the scroll under the plank; the route key and the
+        // damage panel fold in under it.
+        float chipsTop = ChipsTop;
         Set(chipsTitle, build ? "NEXT WAVE" : "IN THIS WAVE");
         var names = new List<string>();
         var counts = new List<int>();
@@ -209,27 +257,62 @@ public class HudOverlay : MonoBehaviour
             chips[i].swatch.color = EnemyColor(names[i]);
             Set(chips[i].label, counts[i] + "\n<size=11><color=#94a3b8>" + names[i] + "</color></size>");
         }
-        if (damage != null) damage.top = -(chipsTop + (names.Count > 0 ? 96f : 0f));
+        float below = chipsTop + (names.Count > 0 ? 100f : 0f);
+        if (shop != null) below += shop.PlaceLegend(below, PlankWidth, 14f);
+        // On a short canvas (21:9 is 810 units tall) the column could reach the controls: the damage
+        // panel is told the room left above them and shows only the rows that fit (review 2026-12-11).
+        if (damage != null) { damage.top = -below; damage.room = RoomAboveControls(below); }
+        legendButton.sprite = UiKit.Sprite(shop != null && shop.legendOpen ? "Button_Stone_Pressed" : "Button_Stone_Normal") ?? legendButton.sprite;
 
-        // Pause, speed and the wave buttons.
+        // Pause, speed and the wave buttons. Pause only works while a wave runs, so it is
+        // hidden in a build phase rather than greyed (the spec: what the phase cannot use goes).
         bool paused = speed != null && speed.IsPaused;
-        pauseIcon.sprite = HudArt.Icon(paused ? "play" : "pause");
-        pauseOutline.color = paused ? Teal : Edge;
+        if (pauseRoot.activeSelf != !build) pauseRoot.SetActive(!build);
+        Sprite pauseSprite = UiKit.Sprite(paused ? "Icon_Speed1" : "Icon_Pause");
+        pauseIcon.sprite = pauseSprite != null ? pauseSprite : HudArt.Icon(paused ? "play" : "pause");
+        Pressed(pauseOutline, "Stone", paused);
         for (int i = 0; i < speedButtons.Count; i++)
-        {
-            bool on = speed != null && !paused && speed.SpeedIndex == i;
-            speedButtons[i].outline.color = on ? Teal : Edge;
-            speedButtons[i].label.color = on ? Teal : Dim;
-        }
+            Pressed(speedButtons[i].outline, "Stone", speed != null && !paused && speed.SpeedIndex == i);
         bool canRestart = host.CanRetryWave;
-        mainOutline.color = build ? Gold : Amber;
-        mainIcon.sprite = HudArt.Icon(build ? "play" : "restart");
-        mainIcon.gameObject.SetActive(build || canRestart);
+        // The one gold button starts the wave; while a wave runs it restarts it, in stone.
+        UiKit.Dress(mainOutline, "Button_" + (build ? "Gold" : "Stone") + "_Normal", build ? Gold : Amber);
+        var mainButton = mainOutline.GetComponent<Button>();
+        mainButton.spriteState = KitStates(build ? "Gold" : "Stone", mainButton.spriteState);
+        mainButton.interactable = build || canRestart;
         Set(mainLabel, build ? "START WAVE " + (s.WaveIndex + 1) : canRestart ? "RESTART WAVE " + host.RetryWaveNumber : "WAVE " + s.WaveIndex);
         bool again = build && canRestart && s.WaveIndex > 0;
         if (againRoot.activeSelf != again) againRoot.SetActive(again);
         if (again) Set(againLabel, "PLAY WAVE " + host.RetryWaveNumber + " AGAIN");
     }
+
+    // A stone button shown sunk while its setting is on (the speed in use, pause while paused).
+    private static void Pressed(Image image, string kind, bool on)
+    {
+        Sprite s = UiKit.Sprite("Button_" + kind + (on ? "_Pressed" : "_Normal"));
+        if (s != null) { if (image.sprite != s) image.sprite = s; }
+        else image.color = on ? Teal : Edge;
+    }
+
+    private static SpriteState KitStates(string kind, SpriteState fallback)
+    {
+        if (UiKit.Sprite("Button_" + kind + "_Hover") == null) return fallback;
+        return new SpriteState
+        {
+            highlightedSprite = UiKit.Sprite("Button_" + kind + "_Hover"),
+            selectedSprite = UiKit.Sprite("Button_" + kind + "_Normal"),
+            pressedSprite = UiKit.Sprite("Button_" + kind + "_Pressed"),
+            disabledSprite = UiKit.Sprite("Button_" + kind + "_Disabled"),
+        };
+    }
+
+    private float RoomAboveControls(float below)
+    {
+        float h = canvasRect != null ? canvasRect.rect.height : 1080f;
+        float controlsTop = againRoot != null && againRoot.activeSelf ? 196f : 146f;   // with "play again", without it
+        return h - controlsTop - 8f - below;
+    }
+
+    private static string Roman(int tier) { return tier >= 3 ? "III" : tier == 2 ? "II" : "I"; }
 
     // What this HUD replaces: the old texts and the old Start, speed and pause buttons.
     private void HideReplaced()
@@ -305,20 +388,32 @@ public class HudOverlay : MonoBehaviour
         return r;
     }
 
-    private static void Bar(Transform parent, Vector2 at, Vector2 size, Color color, out Image fill)
+    // A bar in a wooden frame: the fill is a child stretched from the left, its width a share
+    // of the inner width (SetFill).
+    private static void Bar(Transform parent, Vector2 at, Vector2 size, string fillSprite, Color color, out Image fill)
     {
         RectTransform track = Rect("Track", parent, new Vector2(0f, 1f), at, size);
         Image t = track.gameObject.AddComponent<Image>();
-        t.sprite = HudArt.Rounded(4);
-        t.type = Image.Type.Sliced;
-        t.color = Track;
+        UiKit.Dress(t, "BarFrame", Track);
         t.raycastTarget = false;
-        RectTransform f = Rect("Fill", track, new Vector2(0f, 1f), Vector2.zero, size);
+        RectTransform f = Rect("Fill", track, new Vector2(0f, 0.5f), Vector2.zero, size);
+        f.anchorMin = new Vector2(0f, 0f);
+        f.anchorMax = new Vector2(0f, 1f);
+        f.pivot = new Vector2(0f, 0.5f);
+        f.offsetMin = new Vector2(4f, 4f);
+        f.offsetMax = new Vector2(4f, -4f);
         fill = f.gameObject.AddComponent<Image>();
-        fill.sprite = HudArt.Rounded(4);
-        fill.type = Image.Type.Sliced;
-        fill.color = color;
+        UiKit.Dress(fill, fillSprite, color);
         fill.raycastTarget = false;
+    }
+
+    private static void SetFill(Image fill, float share)
+    {
+        RectTransform f = fill.rectTransform;
+        float inner = ((RectTransform)f.parent).rect.width - 8f;
+        float w = Mathf.Max(0f, inner * Mathf.Clamp01(share));
+        if (!Mathf.Approximately(f.sizeDelta.x, w)) f.sizeDelta = new Vector2(w, f.sizeDelta.y);
+        if (fill.enabled != (share > 0f)) fill.enabled = share > 0f;
     }
 
     private static Image Square(Transform parent, Vector2 at, float size)
@@ -352,6 +447,7 @@ public class HudOverlay : MonoBehaviour
         label.color = color;
         label.alignment = align;
         label.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
+        UiKit.UseFont(label, bold && size >= 20f);   // the kit's fonts: Cinzel for headings and big numbers
         label.textWrappingMode = TextWrappingModes.NoWrap;
         label.overflowMode = TextOverflowModes.Overflow;
         label.raycastTarget = false;

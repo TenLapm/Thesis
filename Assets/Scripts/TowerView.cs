@@ -41,6 +41,11 @@ public class TowerView : MonoBehaviour
     private readonly List<GameObject> level2Pieces = new List<GameObject>();
     private readonly List<GameObject> level3Pieces = new List<GameObject>();
     private readonly List<Renderer> glows = new List<Renderer>();
+    private Light glowLight;
+    private const float TowerLightIntensity = 8f;   // tuned by render: under 6 it hardly showed in daylight
+    // A thin lime ring round a powered tower's foot (2026-12-11): which towers have power, seen at
+    // a glance; the red ring (noPower) still marks the ones without.
+    private LineRenderer powerRing;
     private int glowState = -1;   // -1 not set yet, 0 dimmed, 1 lit
 
     // The models are made for a tile 2 units across (Tools/blender/common.py, TILE).
@@ -177,6 +182,10 @@ public class TowerView : MonoBehaviour
 
         view.turret = Body(root.transform, tower.Def, cell, -1f);
         view.CollectModelParts(root.transform.Find("Model"));
+        // The fire, ice and crystal towers and the pylon light the tiles round them (2026-12-11,
+        // BoardLights); the light dims with the glow when the tower has no power.
+        if (view.model != null && BoardLights.OfTower(tower.Def.Id, out Color glowColour, out float reach))
+            view.glowLight = BoardLights.Point(root.transform, glowColour, reach, TowerLightIntensity, cell * 0.9f);
         view.splash = Line(root.transform, "Splash", color, cell * 0.05f, true);
         return view;
     }
@@ -456,6 +465,19 @@ public class TowerView : MonoBehaviour
     public void SetPowered(bool powered)
     {
         SetGlow(powered);
+        if (powered && powerRing == null && model != null)
+        {
+            powerRing = Line(transform, "Powered", new Color(0.55f, 1f, 0.25f, 0.85f), cell * 0.045f, true);
+            powerRing.useWorldSpace = false;   // local, so it goes with the tower when it is moved
+            const int points = 32;
+            powerRing.positionCount = points;
+            for (int i = 0; i < points; i++)
+            {
+                float a = i * Mathf.PI * 2f / points;
+                powerRing.SetPosition(i, new Vector3(Mathf.Cos(a) * cell * 0.5f, cell * 0.04f, Mathf.Sin(a) * cell * 0.5f));
+            }
+        }
+        if (powerRing != null && powerRing.enabled != powered) powerRing.enabled = powered;
         if (powered && noPower == null) return;
         if (noPower == null)
         {
@@ -476,8 +498,9 @@ public class TowerView : MonoBehaviour
     private void SetGlow(bool lit)
     {
         int state = lit ? 1 : 0;
-        if (state == glowState || glows.Count == 0) return;
+        if (state == glowState) return;
         glowState = state;
+        if (glowLight != null) glowLight.intensity = lit ? TowerLightIntensity : TowerLightIntensity * 0.1f;
         foreach (Renderer r in glows)
         {
             Material[] mats = r.sharedMaterials;

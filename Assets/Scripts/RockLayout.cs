@@ -111,8 +111,11 @@ public class RockLayout : MonoBehaviour
             Vector3 c = gridManager.transform.position + Vector3.up * 0.08f;
             ring.positionCount = 4;
             ring.SetPositions(new[] { c + new Vector3(-halfX, 0f, -halfZ), c + new Vector3(halfX, 0f, -halfZ), c + new Vector3(halfX, 0f, halfZ), c + new Vector3(-halfX, 0f, halfZ) });
-            // With the board's models, a darker ring and a low stone curb take the line's place.
-            if (BoardArt.Load("Rock_0") != null)
+            // With the board's models, a darker ring and a low stone curb take the line's place;
+            // with the tiled ground (GroundView, 2026-12-11) the road on that ring does, and the
+            // strips would only cover it.
+            if (BoardArt.Load("Ground_Meadow_0") != null) ring.enabled = false;
+            else if (BoardArt.Load("Rock_0") != null)
             {
                 DrawEdge(halfX, halfZ, cell);
                 ring.enabled = false;
@@ -241,6 +244,7 @@ public class RockLayout : MonoBehaviour
         depositGlows.Clear();
         depositSpent.Clear();
         depositLabels.Clear();
+        depositLights.Clear();
         foreach (Thesis.Sim.Deposit d in map.Deposits)
         {
             Vector3 at = gridManager.grid[d.Tile.X, d.Tile.Y].worldPosition;
@@ -256,10 +260,13 @@ public class RockLayout : MonoBehaviour
                 art.transform.rotation = Quaternion.Euler(0f, 40f * (BoardArt.TileHash(d.Tile.X, d.Tile.Y) % 9), 0f);
                 depositDiscs.Add(art);
                 depositGlows.Add(BoardArt.Glows(art));
+                // The ore lights the ground round it while it lasts (BoardLights, 2026-12-11).
+                depositLights.Add(BoardLights.Point(art.transform, BoardLights.Ore, 1f, DepositLightIntensity, cell * 0.5f));
                 AddDepositLabel(d, at, cell, parent, new Color(1f, 0.86f, 0.42f));
                 continue;
             }
             depositGlows.Add(null);
+            depositLights.Add(null);
             GameObject disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             disc.name = "Deposit " + d.Tile.X + "," + d.Tile.Y;
             Destroy(disc.GetComponent<Collider>());
@@ -295,6 +302,9 @@ public class RockLayout : MonoBehaviour
     private readonly System.Collections.Generic.List<GameObject> depositDiscs = new System.Collections.Generic.List<GameObject>();
     // A deposit model's crystals (null for a disc), dimmed when it runs dry.
     private readonly System.Collections.Generic.List<System.Collections.Generic.List<Renderer>> depositGlows = new System.Collections.Generic.List<System.Collections.Generic.List<Renderer>>();
+    // Each deposit model's light, off while it is dry (null for a disc).
+    private readonly System.Collections.Generic.List<Light> depositLights = new System.Collections.Generic.List<Light>();
+    private const float DepositLightIntensity = 3f;
     private readonly System.Collections.Generic.List<bool> depositSpent = new System.Collections.Generic.List<bool>();
     private readonly System.Collections.Generic.List<TMPro.TextMeshPro> depositLabels = new System.Collections.Generic.List<TMPro.TextMeshPro>();
 
@@ -310,6 +320,7 @@ public class RockLayout : MonoBehaviour
             {
                 while (depositSpent.Count <= d) depositSpent.Add(false);
                 if (depositSpent[d] != (left <= 0)) BoardArt.SetSpent(depositGlows[d], left <= 0);
+                if (depositLights[d] != null && depositLights[d].enabled != (left > 0)) depositLights[d].enabled = left > 0;
                 depositSpent[d] = left <= 0;
                 continue;
             }

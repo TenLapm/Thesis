@@ -141,8 +141,18 @@ so it breaks I2, and its raids touch the player's income (I11). It is **not** a 
 sniper, shard, flak) and the pylon, as `TowerDefAsset`s listed in `SimHost.towerRoster` and exported
 to `Maps/Towers.json`. **The game's numbers are `SimConfig.asset`, exported to
 `Maps/SimConfig.json`; `SimConfig`'s C# defaults are the older numbers the tests are written
-against.** `thesis run` and `thesis balance` read the file. The interface is drawn in code
-(`HudArt`, `HudOverlay`, `DeckBar`): there are no art files.
+against.** `thesis run` and `thesis balance` read the file. **The art (2026-12-10 and 12-11):** the towers,
+walls, rocks, deposits, collectors, the keep, the tiled ground and the interface kit are low-poly
+models made by the Blender scripts in `Tools/blender` (rules: `.claude/skills/tower-art`), exported
+to `Assets/Resources` (FBX models; the interface kit as PNG sprites in `Resources/UI`). It is day
+light (`Thesis/Art/Apply Daylight`). The ground is laid by `GroundView` in zones that follow the
+map (road at the edge, scree by rocks, quarry by ore, the core's yard, the wave's entries scorched,
+fields from the seed; `Thesis.View.GroundZones`, its own hash, never the simulation's random
+numbers). Glowing pieces carry point lights (`BoardLights`). The HUD is built in code
+(`HudOverlay`, `DeckBar`, `DamagePanel`) from the kit (`UiKit`): keep plaque top left, resource
+plank and next-wave scroll top right, the build bar with model portraits at the bottom, Start
+wave in gold bottom right. Every piece falls back to the older shapes drawn in code (`HudArt`,
+primitives) when its file is missing.
 
 ### Where the rules live
 
@@ -279,11 +289,20 @@ Assets/Scripts/               Unity host and views
   Config/SimConfigAsset.cs inspector home of SimConfig; Config/TowerDefAsset.cs of one tower
   Towers/                  the nine tower assets (eight towers and the pylon)
   Benchmark/ScenarioBenchmark.cs   the Unity-only frame-time scenarios
-  Editor/                  MapExporter, ShapeExporter, TowerExporter, ConfigExporter, ReplayMenu, BuildGuard
+  GroundView.cs            the tiled ground in zones, the grass and trees beyond the board (2026-12-11)
+  BoardLights.cs           the point lights of glowing pieces (towers, keep, ore, entries)
+  UiKit.cs                 the interface kit: sprites from Resources/UI, frames, buttons, icons
+  View/                    Thesis.View (no UnityEngine): GroundZones, which zone a tile is in
+  Editor/                  MapExporter, ShapeExporter, TowerExporter, ConfigExporter, ReplayMenu, BuildGuard,
+                           TowerModelImport, UiSpriteImport, DaylightSetup, UiShot (HUD check pictures)
+Assets/Resources/             the models (Towers/, Environment/) and the interface kit (UI/)
 Assets/Tests/EditMode/        one set of tests, run by Unity and by `dotnet test`
+Assets/Tests/ViewEditMode/    Unity-only tests of Thesis.View (the ground zones)
 Tools/dotnet/                 headless build of Assets/Thesis, and Thesis.Cli
                               (run, replay, ascii, pin, bench, telemetry, trace, entropy, balance, towers,
                               synth, threat, profile, ladder, gate)
+Tools/blender/                the Blender scripts of all the art: common.py (palette, export),
+                              towers/, env/ (pieces, ground), ui/ (kit, icons, render_ui); renders/
 Tools/gdd/                    makes Docs/GDD.pdf and the pictures in Docs/gdd from Docs/GDD.md
 Docs/proposal/                the course proposal (submitted: Proposal.docx and .pdf; current:
                               Proposal-2026-12.docx and .pdf), its figures, the Graphviz sources,

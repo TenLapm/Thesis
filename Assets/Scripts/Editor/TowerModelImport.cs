@@ -42,6 +42,10 @@ public class TowerModelImport : AssetPostprocessor
         importer.importLights = false;
         importer.importAnimation = false;
         importer.animationType = ModelImporterAnimationType.None;
+        // The ground's slabs are merged into larger meshes at run time (GroundView, 2026-12-11),
+        // which a built player can do only with meshes it may read.
+        string file = System.IO.Path.GetFileName(assetPath);
+        if (file.StartsWith("Ground_") || file.StartsWith("Beyond_")) importer.isReadable = true;
     }
 
     void OnPostprocessModel(GameObject model)

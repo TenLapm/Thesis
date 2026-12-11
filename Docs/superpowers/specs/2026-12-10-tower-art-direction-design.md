@@ -1,5 +1,9 @@
 # Tower art direction: design
 
+> **2026-12-11: day, not dusk** (the student: the board was too dark, and too little glows for
+> dusk to work). The shared stone and rock colours are now warm daytime ones, the tower colours
+> are unchanged. See `2026-12-11-daylight-ground-ui-design.md`.
+
 Decided with the student on 2026-12-10, in a brainstorm with mockups. The rules a modelling
 session follows are in the project skill `.claude/skills/tower-art/SKILL.md`; this file records
 what was decided and why.
