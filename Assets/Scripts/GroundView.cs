@@ -43,6 +43,11 @@ public class GroundView : MonoBehaviour
              "found by the name 'Plane' when left empty.")]
     public Renderer groundPlane;
 
+    [Tooltip("Lay only meadow grass, with scree by the rocks (the student, 2026-12-11: the dry-grass and " +
+             "dirt fields, the road, the quarries, the yard and the scorch made the board too busy). " +
+             "Off: every zone of GroundZones gets its own slab, as before.")]
+    public bool grassAndRockOnly = true;
+
     public bool HasModels { get; private set; }
 
     // The entries (indices into MapData.Spawns) the shown wave comes from: BoardLights lights them.
@@ -173,6 +178,9 @@ public class GroundView : MonoBehaviour
     private string SlabOf(TileCoord t, GroundZone zone)
     {
         int v = GroundZones.Variant(seed, t, 3);
+        // The zones are still worked out (BoardLights and the tests use them); only their look is plain.
+        if (grassAndRockOnly)
+            return zone == GroundZone.Scree ? "Ground_Scree_" + v : "Ground_Meadow_" + GroundZones.Variant(seed, t, 4);
         switch (zone)
         {
             case GroundZone.EdgeRoad: return "Ground_Road_" + v;

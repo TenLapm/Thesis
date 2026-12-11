@@ -48,6 +48,7 @@ public class CanvasDashboard : MonoBehaviour
     public Button restartButton;
     private Button retryButton;
     private TextMeshProUGUI retryLabel;
+    private string restartText;
 
     public GameSpeedController speedController;
     public Button speedToggleButton;
@@ -398,6 +399,20 @@ public class CanvasDashboard : MonoBehaviour
             int waveReached = waveSpawner != null ? waveSpawner.currentWave : 0;
             gameOverTimeText.text = $"You reached Wave {waveReached}";
         }
+        // A study session that is not practice ends here: Restart would start the same participant's
+        // same session again as a new recording, so it becomes the way back to the start screen
+        // (the student, 2026-12-11). Practice and development runs keep Restart.
+        if (restartButton != null)
+        {
+            TextMeshProUGUI restartLabel = restartButton.GetComponentInChildren<TextMeshProUGUI>();
+            if (restartLabel != null)
+            {
+                if (restartText == null) restartText = restartLabel.text;   // the scene's own wording
+                restartLabel.text = StudySessionOver ? "Back to the start screen" : restartText;
+            }
+            var restartRect = (RectTransform)restartButton.transform;
+            if (StudySessionOver) restartRect.sizeDelta = new Vector2(Mathf.Max(restartRect.sizeDelta.x, 420f), restartRect.sizeDelta.y);
+        }
         if (retryLabel != null)
         {
             SimHost host = SimHost.Find();
@@ -406,10 +421,16 @@ public class CanvasDashboard : MonoBehaviour
         }
     }
 
+    private static bool StudySessionOver
+    {
+        get { SimHost host = SimHost.Find(); return host != null && host.Study != null && !host.Study.Practice; }
+    }
+
     private void OnRestartClicked()
     {
         // ExecuteGameOver() froze Time.timeScale at 0 - restore it before reloading.
         Time.timeScale = 1f;
+        if (StudySessionOver) { SessionSetup.ReturnToStart(); return; }   // saves the replay as the scene closes
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
 }

@@ -3238,3 +3238,14 @@ accident; the experimenter keeps Ctrl+Shift+Q. Checked in play with scripted key
 clicks: Esc with and without a selection, the button, Settings and Back, Esc back from a page,
 Stay, Resume (x6 restored), End session (start screen, time 1, replay saved), and the hidden
 button in session 1. View only; nothing in `Assets/Thesis` changed.
+
+**Ground, the same day.** The student found the yellow (dry grass) and brown (dirt, road, quarry)
+tiles made the board too busy, so the board is now meadow grass with scree beside the rocks only
+(`GroundView.grassAndRockOnly`, on; off brings back every zone's slab). The zones are still worked
+out by `GroundZones` and used by `BoardLights`, so the tests are unchanged.
+
+**Game over in a study session.** Restart on the game-over screen reloaded the game scene with the
+session still chosen, so it started the same participant's same session again as a new recording,
+and nothing led back to the start screen. In a study session that is not practice the button now
+reads "Back to the start screen" and goes there through `SessionSetup.ReturnToStart` (the replay is
+saved as the scene closes); practice and development runs keep Restart (`CanvasDashboard`).
